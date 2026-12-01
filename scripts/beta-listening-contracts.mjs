@@ -43,13 +43,15 @@ for(const name of [
 }
 const playback=backend.slice(backend.indexOf('export const getReleasePlaybackUrl = onCall'),
   backend.indexOf('export const getReleaseSyncAudioUrl = onCall'));
-assert.match(playback,/await requireAgeAssuranceOrApprovedBeta\(identity\.uid\)/,'signed adult audio accepts genuine Didit or the temporary closed-beta adult allowlist');
+assert.match(playback,/await requireGenuineAgeAssurance\(identity\.uid\)/,'signed adult audio requires genuine Didit age assurance');
+assert.doesNotMatch(playback,/requireAgeAssuranceOrApprovedBeta|temporaryAgeBypassFor/,'temporary beta admission cannot unlock protected adult audio');
 assert.match(playback,/data\.status !== 'released'/,'cannot access draft or unapproved audio');
 assert.match(playback,/!await hasPublishedStudioNoteParent\(data\)/,'studio-note publication gate remains');
 assert.match(playback,/playbackAccessFor\(data, identity\.uid, \{ admin:identity\.admin, subscription, betaTester \}\)/);
 const transcript=backend.slice(backend.indexOf('export const getReleaseTranscript = onCall'),
   backend.indexOf('export const ',backend.indexOf('export const getReleaseTranscript = onCall')+20));
-assert.match(transcript,/await requireAgeAssuranceOrApprovedBeta\(identity\.uid\)/,'full audio transcripts accept genuine Didit or the temporary closed-beta adult allowlist');
+assert.match(transcript,/await requireGenuineAgeAssurance\(identity\.uid\)/,'full audio transcripts require genuine Didit age assurance');
+assert.doesNotMatch(transcript,/requireAgeAssuranceOrApprovedBeta|temporaryAgeBypassFor/,'temporary beta admission cannot unlock protected transcripts');
 assert.match(transcript,/data\.status !== 'released' && !ownDraft && !adminPreview/,'draft transcripts remain private');
 assert.match(transcript,/playbackAccessFor\(data, identity\.uid, \{ subscription, betaTester \}\)/);
 const listener=backend.slice(backend.indexOf('export const myListeningAccess = onCall'),
