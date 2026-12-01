@@ -1,5 +1,6 @@
 // Independent read-only source contracts: no tester accounts, Firebase or
-// paid billing provider are altered by this test.
+// paid billing provider are altered by this test. General beta catalogue access
+// never overrides genuine Didit assurance for protected adult playback/content.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 const read = path => readFileSync(path,'utf8');
