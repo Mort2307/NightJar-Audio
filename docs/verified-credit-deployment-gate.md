@@ -1,43 +1,62 @@
-# Verified Credit Claim System — deployment gate
+# Verified Credit Claim System — implementation and release record
 
-Status: **NOT READY TO MERGE OR DEPLOY**. This branch currently contains only domain types and pure state transitions.
+**Engineering status: IMPLEMENTED in source and previously production-deployed.**  
+**Human acceptance status: NOT VERIFIED.** The real-account and device acceptance work below remains outstanding. This document supersedes the original pre-implementation deployment proposal; do not use that proposal's old “domain types only / NOT READY” statement as the current implementation status.
 
-## Existing system risks confirmed by code review
-- Release contributors are normalised to {userId,name,role} and may be supplied by the uploader. They are **attribution**, not verified account ownership.
-- Public profile release-credit loading is restricted to approved writer/editor accounts; credited listeners and credited VA/artists need separate queries.
-- Professional directory moon badge currently checks role/category membership, while public profiles check server approvedProfessionalRoles. Unify on server approval.
-- Profile lookup scans a capped number of released documents; introduce indexed account-linked credit records before growth.
-- Existing contributor IDs are used for notifications and some permissions. Never blindly convert legacy IDs into verified credit records or grant privileged access on claim submission.
+## Implementation record
 
-## Required backend endpoints
-1. createCreditClaim: authenticated, age-verified account; released release; existing credit slot; transactionally prevent duplicate active claims.
-2. inviteCreditedContributor: authenticated authorised release uploader; invite an existing account; invitation does not itself verify identity.
-3. respondToCreditInvitation: claimant only; accept/decline; cannot approve own claim.
-4. respondToCreditClaim: uploader only; confirm/dispute/unsure with reason; record actor and timestamp; self-upload claims require independent corroboration.
-5. reviewCreditClaim: admin only; approve/reject; transactional verification of evidence, claim state and contributor slot; immutable audit events.
-6. revokeCreditLink: admin only; revoke link without erasing attribution or historical audit records.
-7. listMyCreditClaims/listAdminCreditClaims: caller-scoped data and admin-only queues, pagination and indexes.
+The consolidated implementation was authored in [PR #206](https://github.com/Mort2307/NightJar-Audio/pull/206) and integrated through [PR #207](https://github.com/Mort2307/NightJar-Audio/pull/207), merged on 16 October 2026. PR #206 itself was closed as a draft and was not merged directly.
 
-## Suggested Firestore structure
-- creditClaims/{claimId}: releaseId, contributorSlotId, claimantUserId, uploaderUserId, profession, source, state, createdAt, updatedAt, decision metadata.
-- creditClaims/{claimId}/events/{eventId}: append-only actor, action, timestamp, reason (admin scoped).
-- verifiedCredits/{creditId}: releaseId, contributorSlotId, userId, profession, approvedAt, approvedByAdminUserId, revokedAt.
-- Existing releases/{releaseId}.contributors remains the attribution source until a verified link exists.
+The implementation includes:
+- Member-initiated credit claims against published release contributor slots.
+- Uploader invitations and claimant accept/decline.
+- Uploader confirm, dispute and unsure decisions.
+- Independent administrator review, rejection, appeal resolution and revocation.
+- Caller-scoped claim access, paginated member/admin queues and audit history.
+- Notifications and public-profile credit presentation without granting professional roles or the official professional badge.
+- Firestore rules/index support and emulator security/transaction-contention coverage.
 
-No client writes to creditClaims/verifiedCredits; use privileged server functions. Firestore security rules should deny direct writes. Avoid public exposure of evidence, email addresses, ID data, and internal admin notes.
+The original PR's six CI workflow groups passed, including frontend build, validation, backend checks, emulator security and preflight.
 
-## Product integration
-- Release: 'I'm credited' and uploader invite, with a clear claim status.
-- Notifications: claimant, uploader, admin; deduplicated and deep-linked.
-- Admin: pending, confirmed, disputed, unsure, expired, resolved queues; decision notes and evidence; correction/revoke.
-- Profile: 🎧 credited role chips and linked releases; 🌙 only with approvedProfessionalRoles.
-- Directory: distinguish credited contributors from onboarded professionals; preserve current access controls.
+## Production deployment evidence
 
-## Mandatory test matrix
-- Role spoofing, unauthenticated calls, uploader/claimant UID spoofing, admin spoofing.
-- Duplicate and concurrent claims, wrong release/slot, deleted or unpublished releases, renamed handles.
-- Claimant = uploader, unresponsive uploader, disputes, appeal/revocation, stale decisions.
-- Multi-role credits, old records, no role escalation, private information leakage.
-- Verify existing Didit approvals remain unchanged; **do not trigger paid Didit checks**.
-- Run npm run typecheck, npm run build, relevant contract tests, security rules tests, and end-to-end role checks.
-- Only merge after all mandatory endpoints, UI and test gates are complete and green. Deploy separately after review.
+The verified-credit release has previously been deployed independently of this pending closed-beta policy change:
+- Firestore verified-credit indexes reached READY: [workflow #38967338917](https://github.com/Mort2307/NightJar-Audio/actions/runs/38967338917).
+- Selected credit Cloud Functions were deployed and live metadata verification passed: [workflow #39013730331](https://github.com/Mort2307/NightJar-Audio/actions/runs/39013730331).
+- Matching Hosting publication and deployed-version verification passed: [workflow #43766885596](https://github.com/Mort2307/NightJar-Audio/actions/runs/43766885596).
+
+These records establish that the credited-account implementation was deployed at that release revision. They do **not** establish that all current main-branch code is deployed, nor do they replace authenticated end-to-end acceptance with real accounts.
+
+## Security and data boundaries
+
+- Existing `releases/{releaseId}.contributors` data is attribution, not proof of account ownership.
+- A claim or invitation never independently grants a professional role, publishing privilege, payment entitlement or official professional badge.
+- Only server-authorised functions may create or mutate verified-credit links and audit events; direct client writes remain denied by Firestore rules.
+- Claimant, uploader and administrator permissions remain separate. A reviewer cannot be the claimant or uploader for the same decision.
+- Public profile output must not expose private claim evidence, identity documents, email addresses or internal moderation notes.
+- Revocation removes the active verified association without erasing the historical audit record.
+- Existing Didit approval is reused; credit workflows must not start paid identity-verification sessions.
+
+## Outstanding human acceptance — do not mark passed without evidence
+
+The authoritative checklist is [docs/nightjar-release-acceptance.md](nightjar-release-acceptance.md), and the detailed test procedure is [docs/credited-release-real-account-test-plan.md](credited-release-real-account-test-plan.md).
+
+The real-account test plan remains **NOT VERIFIED** until three distinct consenting, already-verified adults complete the workflows:
+1. Uploader: invite and confirm/dispute a contributor.
+2. Credited member: claim a published release slot, accept/decline an invitation and appeal where appropriate.
+3. Independent administrator: approve/reject/revoke and resolve an appeal, with the audit trail checked.
+
+Use only a safe, owner-approved test environment and genuine agreed attribution. Do not fabricate a public credit, force a role change, reuse another person's identity or create a new paid Didit session solely for testing. If no safe staging environment or suitable agreed release exists, retain **NOT VERIFIED / BLOCKED — TEST DATA**.
+
+Android, iOS and desktop acceptance, responsive layouts, accessibility, cross-account permissions, real push delivery and deep links also remain outstanding where listed in the release matrix.
+
+## Release decision
+
+The implementation source and prior production release are established. The remaining real-account/device acceptance is a separate evidence gate. No merge or deployment is authorised by this record. Any future release must:
+- pass the current CI, build, typecheck, contract and emulator checks;
+- identify the exact source SHA and exact backend resources/indexes/functions;
+- deploy only the required backend resources first, then the matching Hosting revision;
+- verify live function metadata and the deployed frontend version;
+- preserve the fail-closed 18+ Didit gate, CLOSED_BETA controls, account isolation, rights and privacy boundaries.
+
+A green CI run or previous deployment is not proof that the outstanding human acceptance has passed.
