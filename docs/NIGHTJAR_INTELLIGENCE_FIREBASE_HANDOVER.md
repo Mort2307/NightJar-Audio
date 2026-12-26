@@ -64,8 +64,8 @@ Do not change the legacy admin entry gate, Didit verification pause, beta eligib
 1. Run `npm run validate`, `npm --prefix functions run check`, `npm --prefix functions run test:systems`, the Intelligence report/index contracts and the existing security/audit guards.
 2. Run emulator acceptance against synthetic fixtures for access denial, owner approval, grants, work-item transitions, report scheduling, archived retrieval, rate limits, bounded queries and unavailable-source handling. Never seed synthetic records into the live project.
 3. Obtain final independent approval of PR #380 against its exact head commit. The production review gate also checks the pinned `src/App.tsx` blob and exact reviewed PR file contents.
-4. In the existing production release workflow, deploy additive Firestore indexes first, then only `nightjarIntelligence` and `scheduledNightjarIntelligenceReports`, then Hosting. Do not deploy all Functions, rules, storage policies or unrelated resources for this feature.
-5. Confirm the required composite index is ready before exercising the archive query. Confirm the scheduled function is deployed in `europe-west2` and is scheduled hourly in UTC.
+4. In the existing production release workflow, deploy additive Firestore indexes first. The backend workflow polls the exact Intelligence archive composite index and blocks the dependent Functions deployment until its state is `READY` (up to ten minutes). Do not bypass this wait.
+5. Only after the index is ready, deploy `nightjarIntelligence` and `scheduledNightjarIntelligenceReports`, then Hosting. Do not deploy all Functions, rules, storage policies or unrelated resources for this feature.
 6. Verify Hosting's `version.json` equals the intended source commit. Verify callable region, owner MFA, archive ordering, report exports, audit records, scheduler idempotency, disabled departments and rollback behaviour.
 7. Record exact deployed commit, index state, function versions, smoke-test outcomes, monitoring window and approved rollback decision.
 
