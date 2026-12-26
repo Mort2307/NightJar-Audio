@@ -119,5 +119,6 @@ try{
   console.log('PASS: Intelligence Auth/Firestore emulator acceptance (MFA gate, 19 departments, source dashboard, two-owner schedules/workflows/grants/emergency restore, export separation, archive and audit).');
 }finally{
   await Promise.allSettled(createdUsers.map(uid=>auth.deleteUser(uid)));
+  await db.terminate();
   await deleteApp(app);
 }
