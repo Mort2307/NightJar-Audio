@@ -28,7 +28,7 @@ assert.notEqual(start,-1,'Intelligence report archive query must remain departme
 const query=service.slice(start,start+350);
 const where=query.indexOf(".where('department','==',input.department)");
 const order=query.indexOf(".orderBy('periodEnd','desc')");
-const select=query.indexOf(".select('frequency','periodEnd','generatedAt','state')");
+const select=query.indexOf(".select('frequency','periodEnd','generatedAt','state','coverageState')");
 const limit=query.indexOf('.limit(101)');
 assert.ok(where>=0&&order>where&&select>order&&limit>select,
   'Archive query must sort newest first before selecting bounded metadata (101 rows).');
@@ -92,4 +92,9 @@ assert.match(emulator,/passkey\/WebAuthn second-factor claim/);
 const preflight=readFileSync('.github/workflows/nightjar-pr-preflight.yml','utf8');
 assert.match(preflight,/node scripts\/intelligence-emulator\.mjs/);
 
-console.log('Intelligence archive/work-index, analytics semantics, source transparency, emulator acceptance, release sequencing and handover contracts passed.');
+const archiveType=readFileSync('src/platform/firebase-intelligence.ts','utf8');
+assert.match(archiveType,/coverageState:'available'\|'partial'\|'no_source'\|null/);
+const operationsUi=readFileSync('src/components/NightjarIntelligenceOperations.tsx','utf8');
+assert.match(operationsUi,/Coverage: \{r\.coverageState\?\?'unknown'\}/);
+
+console.log('Intelligence archive/work-index, report coverage display, analytics semantics, source transparency, emulator acceptance, release sequencing and handover contracts passed.');
