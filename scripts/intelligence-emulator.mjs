@@ -1,0 +1,123 @@
+// Real Auth/Firestore emulators only. Runs the Intelligence service directly
+// against isolated synthetic records; it cannot reach the production project.
+import assert from 'node:assert/strict';
+import {createRequire} from 'node:module';
+
+const project='demo-nightjar-credit-ci';
+if(!process.env.FIRESTORE_EMULATOR_HOST||!process.env.FIREBASE_AUTH_EMULATOR_HOST)
+  throw new Error('Refusing to run Intelligence acceptance outside Auth/Firestore emulators.');
+if(process.env.GCLOUD_PROJECT!==project&&process.env.FIREBASE_CONFIG?.includes(project)!==true)
+  throw new Error('Refusing to run against a non-demo Firebase project.');
+
+const requireFunctions=createRequire(new URL('../functions/package.json',import.meta.url));
+const {initializeApp,deleteApp}=requireFunctions('firebase-admin/app');
+const {getAuth}=requireFunctions('firebase-admin/auth');
+const {getFirestore,Timestamp}=requireFunctions('firebase-admin/firestore');
+const app=initializeApp({projectId:project});
+const auth=getAuth(app);
+const db=getFirestore(app);
+const {intelligenceRequest,runIntelligenceReports}=await import('../functions/lib/intelligence/service.js');
+const suffix=Date.now().toString(36);
+const DAY=86_400_000;
+const now=Date.now();
+const utcToday=Date.UTC(new Date(now).getUTCFullYear(),new Date(now).getUTCMonth(),new Date(now).getUTCDate());
+const day=(ms)=>new Date(ms).toISOString().slice(0,10);
+const uidDocs=[];
+const createdUsers=[];
+const makeRequest=(user,data,withMfa=true)=>({
+  auth:{uid:user.uid,token:{
+    email:user.email,email_verified:true,auth_time:Math.floor(Date.now()/1000),
+    firebase:withMfa?{sign_in_second_factor:'totp'}:{},
+  }},
+  data,
+});
+const call=(user,data,withMfa=true)=>intelligenceRequest(makeRequest(user,data,withMfa));
+const reason='Synthetic emulator acceptance evidence for controlled owner review.';
+const mustDeny=async(promise,label,code='permission-denied')=>{
+  await assert.rejects(promise,error=>error?.code===code,label+' must be denied');
+};
+try{
+  const ownerA=await auth.createUser({email:'mike.owen230792@gmail.com',emailVerified:true});
+  const ownerB=await auth.createUser({email:'megan.wright666@hotmail.com',emailVerified:true});
+  const operations=await auth.createUser({email:'nightjar.audio.app@gmail.com',emailVerified:true});
+  createdUsers.push(ownerA.uid,ownerB.uid,operations.uid);
+  const createdAt=Timestamp.fromMillis(utcToday-2*DAY);
+  for(const user of [ownerA,ownerB,operations]){
+    await db.collection('accounts').doc(user.uid).set({status:'active',createdAt});
+    uidDocs.push('accounts/'+user.uid);
+  }
+  await db.collection('intelligenceSettings').doc('configuration').set({disabled:{},revision:0});
+
+  // Minimal synthetic source documents exercise the actual allowlisted dashboard.
+  await db.collection('releases').doc('intel-'+suffix+'-released').set({status:'released',listenCount:4,createdAt});
+  await db.collection('releases').doc('intel-'+suffix+'-pending').set({status:'pending_review',listenCount:0,createdAt});
+  await db.collection('subscriptions').doc('intel-'+suffix+'-sub').set({status:'active',createdAt});
+  await db.collection('securityAlerts').doc('intel-'+suffix+'-alert').set({status:'open',createdAt});
+
+  const access=await call(ownerA,{action:'access'});
+  assert.equal(access.owner,true);
+  assert.equal(access.available.length,19,'Owner receives the full 19-department catalogue before feature flags.');
+  await mustDeny(call(ownerA,{action:'access'},false),'Owner request without MFA','failed-precondition');
+  await mustDeny(call(operations,{action:'access'}),'Un-granted operational administrator');
+
+  const period={start:day(utcToday-8*DAY),end:day(utcToday-DAY)};
+  const dashboard=await call(ownerA,{action:'dashboard',department:'command',period});
+  assert.equal(dashboard.department,'command');
+  assert.ok(dashboard.metrics.some(metric=>metric.id==='published'&&metric.state==='available'&&metric.current===1));
+  assert.ok(dashboard.metrics.some(metric=>metric.id==='pending'&&metric.state==='available'&&metric.current===1));
+  assert.match(dashboard.coverage,/historical coverage and retention have not been verified/);
+
+  // Two-owner report schedule approval, real scheduler execution and archive reads.
+  const scheduleRequest='sched-'+suffix;
+  await call(ownerA,{action:'proposeSchedule',department:'command',frequency:'daily',enabled:true,reason,requestId:scheduleRequest});
+  await call(ownerB,{action:'review',proposalId:ownerA.uid+'_'+scheduleRequest,decision:'approve',reason});
+  await runIntelligenceReports();
+  const reportPeriodEnd=day(utcToday-DAY);
+  const reportId='command_daily_'+reportPeriodEnd;
+  const archive=await db.collection('intelligenceReportArchive').doc(reportId).get();
+  assert.equal(archive.exists,true,'Approved daily schedule must create an archived report.');
+  assert.equal(archive.data()?.state,'generated');
+  const archiveList=await call(ownerA,{action:'reportArchive',department:'command'});
+  assert.ok(archiveList.reports.some(report=>report.id===reportId));
+  const archived=await call(ownerA,{action:'archivedReport',department:'command',reportId});
+  assert.equal(archived.department,'command');
+
+  // Independent owner review is required for workflow transitions.
+  const workRequest='work-'+suffix;
+  await call(ownerA,{action:'createWorkItem',department:'command',title:'Synthetic command review',evidence:'Fixture-only aggregate evidence; no personal data.',nextAction:'Verify the synthetic command workflow.',dueDate:'',requestId:workRequest});
+  const workId=ownerA.uid+'_'+workRequest;
+  await call(ownerB,{action:'transitionWorkItem',department:'command',itemId:workId,transition:'approve',note:'Second owner reviewed the synthetic evidence.'});
+  const item=(await db.collection('intelligenceWorkItems').doc(workId).get()).data();
+  assert.equal(item?.state,'approved');
+
+  // The operational account receives only explicitly approved departments/actions.
+  const grantRequest='grant-'+suffix;
+  await call(ownerA,{action:'proposeGrant',email:operations.email,permissions:{command:['view','export'],creator:['view']},expiresAtMs:Date.now()+7*DAY,reason,requestId:grantRequest});
+  await call(ownerB,{action:'review',proposalId:ownerA.uid+'_'+grantRequest,decision:'approve',reason});
+  const opsAccess=await call(operations,{action:'access'});
+  assert.equal(opsAccess.owner,false);
+  assert.deepEqual([...opsAccess.available].sort(),['command','creator']);
+  assert.deepEqual(opsAccess.exportable,['command']);
+  const opsDashboard=await call(operations,{action:'dashboard',department:'command',period});
+  assert.equal(opsDashboard.department,'command');
+  await call(operations,{action:'export',department:'command',period});
+  await mustDeny(call(operations,{action:'export',department:'creator',period}),'Export outside the grant');
+
+  // Emergency disabling affects one department and can only be restored by the other owner.
+  const emergencyRequest='emergency-'+suffix;
+  await call(ownerA,{action:'emergencyDisable',department:'experience',reason,requestId:emergencyRequest});
+  const disabled=await call(ownerA,{action:'access'});
+  assert.equal(disabled.available.includes('experience'),false);
+  await call(ownerB,{action:'emergencyReview',proposalId:ownerA.uid+'_'+emergencyRequest,decision:'restore',reason});
+  const restored=await call(ownerA,{action:'access'});
+  assert.equal(restored.available.includes('experience'),true);
+
+  const audit=await db.collection('intelligenceAudit').where('actorUid','==',ownerA.uid).limit(50).get();
+  assert.ok(audit.size>=5,'Owner actions and access must be audited.');
+  const limitedGrant=await db.collection('intelligenceGrants').doc(operations.uid).get();
+  assert.equal(limitedGrant.data()?.active,true);
+  console.log('PASS: Intelligence Auth/Firestore emulator acceptance (MFA gate, 19 departments, source dashboard, two-owner schedules/workflows/grants/emergency restore, export separation, archive and audit).');
+}finally{
+  await Promise.allSettled(createdUsers.map(uid=>auth.deleteUser(uid)));
+  await deleteApp(app);
+}
