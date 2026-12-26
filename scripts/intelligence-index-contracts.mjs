@@ -24,6 +24,8 @@ assert.ok(where>=0&&order>where&&select>order&&limit>select,
   'Archive query must sort newest first before selecting bounded metadata (101 rows).');
 
 
+const accessSource=readFileSync('functions/src/intelligence/access.ts','utf8');
+assert.match(accessSource,/sign_in_second_factor !== 'totp'/);
 const metricTests=readFileSync('functions/src/intelligence/intelligence.test.ts','utf8');
 assert.match(metricTests,/finance metrics preserve settlement, adjustment and unit semantics/);
 assert.match(metricTests,/listening metrics never reinterpret raw events as qualified listening/);
