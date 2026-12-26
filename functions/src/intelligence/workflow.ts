@@ -34,9 +34,8 @@ export function nextWorkState(state:unknown,action:unknown,sameOwner:boolean):Wo
 }
 export async function listWorkItems(department:Department,identity:Identity){
   if(!identity.owner)throw new HttpsError('permission-denied','Owner access required.');
-  const snap=await getFirestore().collection('intelligenceWorkItems').where('department','==',department).limit(51).get();
+  const snap=await getFirestore().collection('intelligenceWorkItems').where('department','==',department).orderBy('createdAt','desc').limit(51).get();
   const rows=snap.docs.map(d=>{const v=d.data();return {id:d.id,title:v.title,kind:v.kind,evidence:v.evidence,nextAction:v.nextAction,dueDate:v.dueDate,state:v.state,createdAt:v.createdAt?.toDate?.()?.toISOString()??null,createdByYou:v.createdBy===identity.uid,reviewNote:v.reviewNote??null,closeNote:v.closeNote??null};});
-  rows.sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt)));
   return {items:rows.slice(0,50),limited:rows.length>50};
 }
 export async function createWorkItem(input:Record<string,unknown>,identity:Identity){
