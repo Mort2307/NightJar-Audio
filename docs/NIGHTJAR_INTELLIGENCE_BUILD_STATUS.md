@@ -81,3 +81,11 @@ Keep the existing Didit organization and invite the NightJar domain email as Adm
 - The Hosting workflow waits for the index deployment run to complete successfully before dispatching the two Intelligence Functions; Hosting remains after both.
 - Firebase handover documentation now explicitly records this index readiness gate.
 - These changes are in the current feature branch following commit `f76d193d15173a5c1aeadca519eff3564b347ff2`. The final branch-head CI must complete before the candidate is considered validated.
+
+
+## Intelligence emulator acceptance added (2026-12-26)
+
+- Added `scripts/intelligence-emulator.mjs`, which calls the real compiled Intelligence service against only the Auth and Firestore emulators in the throwaway `demo-nightjar-credit-ci` project.
+- The acceptance path creates synthetic owner and operational-admin identities and fixtures, then checks the 19-department owner catalogue, MFA denial, no-grant denial, dashboard source queries, dual-owner schedule approval, actual scheduled report generation, archive retrieval, independent review of work items, scoped view/export grants, emergency department restore and audit writes.
+- Added it to the existing read-only PR preflight emulator job after the verified-credit emulator tests. The script refuses to run without both emulator host variables and the expected demo project. It deletes its created Auth users and terminates its Firestore connection; emulator data is discarded with the job.
+- This exercises the Intelligence backend service against emulated Auth/Firestore, not the deployed Cloud Functions runtime, production indexes, real owner sessions or live data. Its first GitHub preflight run is still required before the test can be considered passed.
