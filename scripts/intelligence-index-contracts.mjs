@@ -39,4 +39,13 @@ assert.match(handover,/Read-only connection and baseline/);
 assert.match(handover,/Auth and authorization acceptance/);
 assert.match(handover,/Acceptance sign-off/);
 
-console.log('Intelligence archive, analytics semantics, source transparency and handover contracts passed.');
+const backendWorkflow=readFileSync('.github/workflows/firebase-backend-deploy.yml','utf8');
+assert.match(backendWorkflow,/Wait for Intelligence archive composite index to become READY/);
+assert.match(backendWorkflow,/\.state == "READY"/);
+const hostingWorkflow=readFileSync('.github/workflows/firebase-hosting-merge.yml','utf8');
+const indexDeploy=hostingWorkflow.indexOf("dispatch_and_verify 'firestore:indexes'");
+const functionDeploy=hostingWorkflow.indexOf("dispatch_and_verify 'functions:selected' 'nightjarIntelligence,scheduledNightjarIntelligenceReports'");
+assert.ok(indexDeploy>=0&&functionDeploy>indexDeploy,
+  'Hosting workflow must wait for index deployment before Intelligence Functions.');
+
+console.log('Intelligence archive, analytics semantics, source transparency, release sequencing and handover contracts passed.');
