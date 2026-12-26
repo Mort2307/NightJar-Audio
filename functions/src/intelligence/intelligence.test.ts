@@ -14,6 +14,8 @@ test('reject unauthenticated, unverified, missing MFA and invalid auth time',()=
  assert.throws(()=>identityFrom({},now));
  assert.throws(()=>identityFrom(auth(ownerEmails[0],{email_verified:false}),now));
  assert.throws(()=>identityFrom(auth(ownerEmails[0],{firebase:{}}),now));
+ assert.throws(()=>identityFrom(auth(ownerEmails[0],{firebase:{sign_in_second_factor:'phone'}}),now));
+ assert.throws(()=>identityFrom(auth(ownerEmails[0],{firebase:{sign_in_second_factor:'webauthn'}}),now));
  assert.throws(()=>identityFrom(auth(ownerEmails[0],{auth_time:NaN}),now));
  assert.throws(()=>identityFrom(auth(ownerEmails[0],{auth_time:now/1000+100}),now));
 });
