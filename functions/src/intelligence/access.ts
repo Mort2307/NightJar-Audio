@@ -9,8 +9,8 @@ export function identityFrom(request: Request, now = Date.now()): Identity {
   const email = typeof t.email === 'string' ? t.email.trim().toLowerCase() : '';
   if (!email || t.email_verified !== true) throw new HttpsError('permission-denied','Verified email required.');
   const firebase = t.firebase as {sign_in_second_factor?:unknown}|undefined;
-  if (typeof firebase?.sign_in_second_factor !== 'string' || !firebase.sign_in_second_factor) {
-    throw new HttpsError('failed-precondition','Sign in using multi-factor authentication to access Intelligence.');
+  if (firebase?.sign_in_second_factor !== 'totp') {
+    throw new HttpsError('failed-precondition','Sign in using your authenticator (TOTP) code to access Intelligence.');
   }
   if (typeof t.auth_time !== 'number' || !Number.isFinite(t.auth_time) || t.auth_time > now/1000 + 30) {
     throw new HttpsError('permission-denied','Invalid authentication time.');
