@@ -89,6 +89,10 @@ assert.match(emulator,/runIntelligenceReports/);
 assert.match(emulator,/Two-owner report schedule approval/);
 assert.match(emulator,/non-TOTP second factor/);
 assert.match(emulator,/passkey\/WebAuthn second-factor claim/);
+assert.match(emulator,/Disabled owner account/);
+assert.match(emulator,/Suspended owner account/);
+assert.match(emulator,/Unverified operational account/);
+assert.match(emulator,/Revoked owner sign-in token/);
 const preflight=readFileSync('.github/workflows/nightjar-pr-preflight.yml','utf8');
 assert.match(preflight,/node scripts\/intelligence-emulator\.mjs/);
 
