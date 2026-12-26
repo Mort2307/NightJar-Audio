@@ -88,7 +88,7 @@ Keep the existing Didit organization and invite the NightJar domain email as Adm
 - Added `scripts/intelligence-emulator.mjs`, which calls the real compiled Intelligence service against only the Auth and Firestore emulators in the throwaway `demo-nightjar-credit-ci` project.
 - The acceptance path creates synthetic owner and operational-admin identities and fixtures, then checks the 19-department owner catalogue, MFA denial, no-grant denial, dashboard source queries, dual-owner schedule approval, actual scheduled report generation, archive retrieval, independent review of work items, scoped view/export grants, emergency department restore and audit writes.
 - Added it to the existing read-only PR preflight emulator job after the verified-credit emulator tests. The script refuses to run without both emulator host variables and the expected demo project. It deletes its created Auth users and terminates its Firestore connection; emulator data is discarded with the job.
-- This exercises the Intelligence backend service against emulated Auth/Firestore, not the deployed Cloud Functions runtime, production indexes, real owner sessions or live data. It passed in `NightJar PR preflight` on code head `534de5472da68ae7a1321d3edbdb954e7c7713bd`; the later TOTP-only hardening and expanded non-TOTP-factor emulator cases require final-head CI.
+- This exercises the Intelligence backend service against emulated Auth/Firestore, not the deployed Cloud Functions runtime, production indexes, real owner sessions or live data. It passed in `NightJar PR preflight` on code head `534de5472da68ae7a1321d3edbdb954e7c7713bd`; the TOTP-only hardening and expanded non-TOTP-factor emulator cases passed in the later final-head preflight on `a25be3172734f6bb09b42442fa857a667c53f847`.
 
 
 ## Final verified candidate checks (2026-12-26)
@@ -120,21 +120,21 @@ These results apply to the code head stated above. No Firebase production resour
 - Added the exact additive composite index `intelligenceWorkItems(department ASC, createdAt DESC)`.
 - Expanded `scripts/intelligence-index-contracts.mjs` to assert both the archive and review-register index/query definitions.
 - Expanded the backend release readiness poll to require both Intelligence composite indexes to reach Firestore `READY` before the dependent Functions can deploy. Hosting remains downstream of the successful index and Functions deployment.
-- The new index/query/readiness changes require final-head CI; no production index has been created.
+- The new index/query/readiness changes passed final-head CI on candidate `a25be3172734f6bb09b42442fa857a667c53f847`; no production index has been created.
 
 
 ## Signed-value trend chart hardening (2026-12-26)
 
 - Daily trend bars now scale using absolute values so negative finance adjustments render with a valid bar height instead of an invalid negative CSS height.
 - Negative values receive a distinct bar style and an explanatory legend; the tabular values remain signed and formatted in pence/GBP.
-- Added a static regression contract for absolute-height scaling and negative-value styling. Final-head CI is pending for this presentation change.
+- Added a static regression contract for absolute-height scaling and negative-value styling. Final-head CI passed on candidate `a25be3172734f6bb09b42442fa857a667c53f847` for this presentation change.
 
 
 ## Archived report coverage honesty (2026-12-26)
 
 - Scheduled archive records now classify coverage as `partial` when the department has known source/history/methodology gaps, even if every currently defined metric query succeeds. `no_source` remains reserved for a report with no metrics; `available` is possible only when there are no known gaps and all metric queries are available.
 - Updated the Data Quality metric label/definition so it counts partial or unavailable source coverage rather than incorrectly implying only query failures.
-- Added pure unit tests for no-source, unavailable-query, known-gap and complete-coverage cases, plus a source contract protecting the classification. Final-head CI is pending.
+- Added pure unit tests for no-source, unavailable-query, known-gap and complete-coverage cases, plus a source contract protecting the classification. Final-head CI passed on candidate `a25be3172734f6bb09b42442fa857a667c53f847`.
 
 
 ## Archived coverage visibility (2026-12-26)
@@ -143,3 +143,18 @@ These results apply to the code head stated above. No Firebase production resour
 - The owner archive list displays `available`, `partial`, `no_source` or `unknown` for older records created before the coverage field was added.
 - The client type keeps the field optional for backward compatibility. No report contents are fetched merely to display the archive list.
 - The archive query/index contract now verifies the additional selected field and UI rendering. Final-head CI is pending.
+
+
+## Latest final-head verification — 2026-12-26
+
+Final candidate `a25be3172734f6bb09b42442fa857a667c53f847` passed all seven GitHub workflows:
+
+- `Nightjar validation` — success.
+- `NightJar PR preflight` — success. Includes frontend validation/contracts, Functions typecheck/build and systems tests, verified-credit emulator checks, and the dedicated Intelligence Auth/Firestore emulator acceptance. The Intelligence emulator log explicitly passed TOTP-only MFA, rejection of non-TOTP claims, all 19 departments, dashboard queries, two-owner approvals, scheduled reports/archive, scoped grants, emergency restore, export separation and audit.
+- `Nightjar modular validation` — success.
+- `Nightjar build` — success.
+- `Nightjar PR build (no deployment)` — success; no deployment.
+- `Nightjar backend release candidates` — success.
+- `NightJar secret history scan` — success.
+
+The final validated candidate includes the newest-first report archive and owner review register, both required composite indexes and their READY gate, honest known-gap coverage classification, visible archive coverage, TOTP-only server authorization, signed trend chart handling, and the offline handover. All evidence is from GitHub CI and disposable emulators. It does not constitute live Firebase inspection, real-owner TOTP enrollment, production index deployment, production data reconciliation, or production acceptance.
