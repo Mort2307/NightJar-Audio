@@ -62,7 +62,7 @@ Do not change the legacy admin entry gate, Didit verification pause, beta eligib
 ## 5. Emulator and release order
 
 1. Run `npm run validate`, `npm --prefix functions run check`, `npm --prefix functions run test:systems`, the Intelligence report/index contracts and the existing security/audit guards.
-2. Run emulator acceptance against synthetic fixtures for access denial, owner approval, grants, work-item transitions, report scheduling, archived retrieval, rate limits, bounded queries and unavailable-source handling. Never seed synthetic records into the live project.
+2. Run the isolated Auth/Firestore emulator acceptance included in PR preflight (`scripts/intelligence-emulator.mjs`) against synthetic fixtures for MFA denial, department access, dashboard source queries, two-owner grants and approvals, work-item transitions, emergency restore, scheduled report generation, archive retrieval, export separation and audit records. The existing credit emulator tests run in the same throwaway `demo-nightjar-credit-ci` project. Never seed synthetic records into the live project.
 3. Obtain final independent approval of PR #380 against its exact head commit. The production review gate also checks the pinned `src/App.tsx` blob and exact reviewed PR file contents.
 4. In the existing production release workflow, deploy additive Firestore indexes first. The backend workflow polls the exact Intelligence archive composite index and blocks the dependent Functions deployment until its state is `READY` (up to ten minutes). Do not bypass this wait.
 5. Only after the index is ready, deploy `nightjarIntelligence` and `scheduledNightjarIntelligenceReports`, then Hosting. Do not deploy all Functions, rules, storage policies or unrelated resources for this feature.
