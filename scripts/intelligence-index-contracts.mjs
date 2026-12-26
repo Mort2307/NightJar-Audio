@@ -93,7 +93,7 @@ const preflight=readFileSync('.github/workflows/nightjar-pr-preflight.yml','utf8
 assert.match(preflight,/node scripts\/intelligence-emulator\.mjs/);
 
 const archiveType=readFileSync('src/platform/firebase-intelligence.ts','utf8');
-assert.match(archiveType,/coverageState\\?:'available'\\|'partial'\\|'no_source'/);
+assert.match(archiveType,/coverageState\?:'available'\|'partial'\|'no_source'/);
 const operationsUi=readFileSync('src/components/NightjarIntelligenceOperations.tsx','utf8');
 assert.match(operationsUi,/Coverage: \{r\.coverageState\?\?'unknown'\}/);
 
