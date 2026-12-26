@@ -120,7 +120,7 @@ try{
   assert.ok(audit.size>=5,'Owner actions and access must be audited.');
   const limitedGrant=await db.collection('intelligenceGrants').doc(operations.uid).get();
   assert.equal(limitedGrant.data()?.active,true);
-  console.log('PASS: Intelligence Auth/Firestore emulator acceptance (MFA gate, 19 departments, source dashboard, two-owner schedules/workflows/grants/emergency restore, export separation, archive and audit).');
+  console.log('PASS: Intelligence Auth/Firestore emulator acceptance (TOTP-only MFA gate, non-TOTP denial, 19 departments, source dashboard, two-owner schedules/workflows/grants/emergency restore, export separation, archive and audit).');
 }finally{
   await Promise.allSettled(createdUsers.map(uid=>auth.deleteUser(uid)));
   await db.terminate();
