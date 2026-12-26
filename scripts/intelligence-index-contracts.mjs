@@ -33,6 +33,10 @@ const limit=query.indexOf('.limit(101)');
 assert.ok(where>=0&&order>where&&select>order&&limit>select,
   'Archive query must sort newest first before selecting bounded metadata (101 rows).');
 
+const reportSchedule=readFileSync('functions/src/intelligence/report-schedule.ts','utf8');
+assert.match(reportSchedule,/knownGap\.trim\(\)\.length>0\?'partial':'available'/);
+const intelligenceService=readFileSync('functions/src/intelligence/service.ts','utf8');
+assert.match(intelligenceService,/reportCoverageState\(report\.metrics\.map\(m=>m\.state\),report\.gap\)/);
 const workflowSource=readFileSync('functions/src/intelligence/workflow.ts','utf8');
 const workStart=workflowSource.indexOf("getFirestore().collection('intelligenceWorkItems').where('department','==',department)");
 assert.notEqual(workStart,-1,'Intelligence review register query must remain department-scoped.');
