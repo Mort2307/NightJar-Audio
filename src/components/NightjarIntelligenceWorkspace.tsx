@@ -13,7 +13,7 @@ const defaultPeriod=():Period=>{const today=Math.floor(Date.now()/DAY)*DAY;retur
 const number=(value:number|null|undefined,unit:Metric['unit']='count')=>value==null?'Unavailable':unit==='pence'?new Intl.NumberFormat('en-GB',{style:'currency',currency:'GBP'}).format(value/100):new Intl.NumberFormat('en-GB').format(value);
 const errorMessage=(error:unknown)=>error instanceof Error?error.message:'Could not connect to Intelligence. Try again.';
 function MetricView({metric}:{metric:Metric}){
-  const max=Math.max(1,...metric.series.map(p=>p.value));
+  const max=Math.max(1,...metric.series.map(p=>Math.abs(p.value)));
   return <article className="nj-intel-metric">
     <div className="nj-intel-metric-top"><h4>{metric.label}</h4><small>{metric.kind==='snapshot'?'Current snapshot':'Selected period'}</small><small>Source collection: <code>{metric.source}</code></small><small>{metric.state==='available'?'Query completed':'Query unavailable'}</small></div>
     <strong className="nj-intel-value">{number(metric.current,metric.unit)}</strong>
@@ -22,7 +22,7 @@ function MetricView({metric}:{metric:Metric}){
     </p>}
     <p>{metric.description}</p>
     {metric.series.length>0&&<details><summary>Daily trend and values</summary>
-      <div className="nj-intel-chart" aria-hidden="true">{metric.series.map(p=><div key={p.date} title={p.date+': '+number(p.value,metric.unit)} style={{height:(p.value/max*100)+'%'}}/>)}</div>
+      {metric.series.some(p=>p.value<0)&&<small className="nj-intel-chart-legend">Negative values use a contrasting bar colour; exact signed amounts are listed below.</small>}\n      <div className="nj-intel-chart" aria-hidden="true">{metric.series.map(p=><div key={p.date} className={p.value<0?'is-negative':undefined} title={p.date+': '+number(p.value,metric.unit)} style={{height:(Math.abs(p.value)/max*100)+'%'}}/>)}</div>
       <div className="nj-intel-scroll"><table><thead><tr><th>Date (UTC)</th><th>Value</th></tr></thead><tbody>{metric.series.map(p=><tr key={p.date}><td>{p.date}</td><td>{number(p.value,metric.unit)}</td></tr>)}</tbody></table></div>
     </details>}
   </article>;
