@@ -4,7 +4,7 @@ import { HttpsError, type CallableRequest } from 'firebase-functions/v2/https';
 import { departments, isDepartment, metricsFor, gaps, periodBounds, compare, VERSION, DAY, type Metric, type Department } from './metrics';
 import { analyseMetrics } from './insights';
 import { createWorkItem, listWorkItems, transitionWorkItem, workflowTypes } from './workflow';
-import { archiveId, isFrequency, parseSchedule, reportPeriod, scheduleId } from './report-schedule';
+import { archiveId, isFrequency, parseSchedule, reportPeriod, reportCoverageState, scheduleId } from './report-schedule';
 import { identityFrom, requireOwner, grantAllows, normalisePermissions, ownerEmails, type Identity } from './access';
 const LIMIT = 2000;
 const names = Object.keys(departments) as Department[];
@@ -289,7 +289,7 @@ export async function runIntelligenceReports(){
         if(s.enabled!==true||s.revision!==job.revision||s.leaseUntilMs!==job.leaseUntilMs)return;
         if(flagDisabled(configuration.data()??{},job.department)){tx.update(ref,{nextRunAtMs:job.period.next,leaseUntilMs:FieldValue.delete(),lastError:'Department disabled'});return;}
         if(!archive.exists){
-          tx.create(job.reportRef,{department:job.department,frequency:job.frequency,periodEnd:job.period.end,generatedAt:report.generatedAt,state:'generated',coverageState:report.metrics.length===0?'no_source':report.metrics.some(m=>m.state!=='available')?'partial':'available',report});
+          tx.create(job.reportRef,{department:job.department,frequency:job.frequency,periodEnd:job.period.end,generatedAt:report.generatedAt,state:'generated',coverageState:reportCoverageState(report.metrics.map(m=>m.state),report.gap),report});
           tx.create(db.collection('intelligenceAudit').doc(),{actorUid:'system:report-scheduler',action:'scheduledReportGenerated',department:job.department,reportId:job.reportRef.id,createdAt:FieldValue.serverTimestamp()});
         }
         tx.update(ref,{nextRunAtMs:job.period.next,lastRunAtMs:Date.now(),leaseUntilMs:FieldValue.delete(),lastError:FieldValue.delete()});
