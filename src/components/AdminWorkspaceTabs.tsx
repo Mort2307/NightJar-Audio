@@ -1,6 +1,6 @@
 import { ArrowRight, BarChart3, CheckCircle2, Fingerprint, Headphones, LayoutDashboard, Rocket, ShieldCheck, Users, Wrench, LifeBuoy, type LucideIcon } from 'lucide-react';
 
-export type AdminWorkspace = 'overview' | 'people' | 'content' | 'launch' | 'didit' | 'contributors' | 'finance' | 'security' | 'assistance' | 'tools';
+export type AdminWorkspace = 'overview' | 'people' | 'content' | 'launch' | 'didit' | 'contributors' | 'finance' | 'security' | 'assistance' | 'tools' | 'intelligence';
 
 type Props = {
   active: AdminWorkspace;
@@ -12,6 +12,7 @@ type Props = {
 };
 
 const sections: { id: AdminWorkspace; label: string; detail: string; icon: LucideIcon }[] = [
+  { id: 'intelligence', label: 'Intelligence', detail: 'Business analytics and governance', icon: BarChart3 },
   { id: 'overview', label: 'Overview', detail: 'What needs attention', icon: LayoutDashboard },
   { id: 'people', label: 'People', detail: 'Accounts and testers', icon: Users },
   { id: 'content', label: 'Content', detail: 'Approvals and moderation', icon: Headphones },
