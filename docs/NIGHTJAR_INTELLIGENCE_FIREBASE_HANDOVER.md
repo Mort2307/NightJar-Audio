@@ -94,4 +94,4 @@ Do not call the build complete until all applicable items below have evidence:
 - [ ] Archive ordering, scheduled reports, exports, audit and recovery checks pass.
 - [ ] Monitoring, cost limits, retention and rollback recorded.
 
-**Current status:** offline code candidate only. No live Firebase inspection, emulator acceptance for Intelligence, owner MFA verification, deployment or production data reconciliation has been claimed.
+**Current status:** offline code candidate with dedicated synthetic Auth/Firestore Intelligence emulator acceptance passed in PR preflight on code head `534de5472da68ae7a1321d3edbdb954e7c7713bd`. No live Firebase inspection, real owner TOTP enrolment/sign-in, production index creation, deployment or production data reconciliation has been claimed.
