@@ -31,4 +31,12 @@ const metrics=readFileSync('functions/src/intelligence/metrics.ts','utf8');
 assert.match(metrics,/Raw recorded events; not qualified listens, unique listeners or listening minutes/);
 assert.match(metrics,/Lifetime authoritative listenCount on currently released recordings; not a period total/);
 
-console.log('Intelligence archive index and analytics semantics contracts passed.');
+const workspace=readFileSync('src/components/NightjarIntelligenceWorkspace.tsx','utf8');
+assert.match(workspace,/Source collection:/);
+assert.match(workspace,/Source query unavailable/);
+const handover=readFileSync('docs/NIGHTJAR_INTELLIGENCE_FIREBASE_HANDOVER.md','utf8');
+assert.match(handover,/Read-only connection and baseline/);
+assert.match(handover,/Auth and authorization acceptance/);
+assert.match(handover,/Acceptance sign-off/);
+
+console.log('Intelligence archive, analytics semantics, source transparency and handover contracts passed.');
