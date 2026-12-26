@@ -40,7 +40,14 @@ async function calculate(metric:Metric,b:Bounds) {
     let query:Query=db.collection(metric.collection);
     if(metric.kind==='snapshot'){
       if(metric.filter)query=query.where(metric.filter.field,metric.filter.op,metric.filter.value);
-      if(!metric.sum)return {...descriptor,state:'available',current:(await query.count().get()).data().count,previous:null,series:[]};
+      if(!metric.sum){
+        // Aggregation counts are also bounded. A plain count() over an
+        // unbounded collection could scan an arbitrarily large index and
+        // contradict the service's per-metric safety ceiling.
+        const counted=(await query.limit(LIMIT+1).count().get()).data().count;
+        if(counted>LIMIT)throw new HttpsError('resource-exhausted','Source exceeds the bounded metric limit.');
+        return {...descriptor,state:'available',current:counted,previous:null,series:[]};
+      }
       const documents=await query.select(metric.sum).limit(LIMIT+1).get();
       if(documents.size>LIMIT)throw new HttpsError('resource-exhausted','Source exceeds the bounded read limit.');
       const current=documents.docs.reduce((total,entry)=>safeAdd(total,sourceValue(entry.data(),metric)),0);
