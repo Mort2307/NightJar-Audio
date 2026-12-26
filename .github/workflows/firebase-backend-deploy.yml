@@ -129,6 +129,13 @@ jobs:
           create_credentials_file: true
           export_environment_variables: true
 
+      - name: Set up Google Cloud CLI for Firestore index readiness
+        if: ${{ inputs.scope == 'firestore:indexes' }}
+        uses: google-github-actions/setup-gcloud@v3
+        with:
+          project_id: nightjar-audio
+
+
       - name: Verify Firebase CLI access to exact project
         shell: bash
         run: |
@@ -282,6 +289,31 @@ jobs:
             firebase deploy --only "$DEPLOY_SCOPE" --project nightjar-audio --non-interactive 2>&1 \
               | tee "$RUNNER_TEMP/nightjar-deploy.log"
           fi
+
+      - name: Wait for Intelligence archive composite index to become READY
+        if: ${{ inputs.scope == 'firestore:indexes' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          expected='[{"fieldPath":"department","order":"ASCENDING"},{"fieldPath":"periodEnd","order":"DESCENDING"}]'
+          for attempt in $(seq 1 40); do
+            indexes="$(gcloud firestore indexes composite list --database='(default)' --project=nightjar-audio --format=json)"
+            if jq -e --arg fields "$expected" '
+              any(.[]?;
+                ((.name // "") | contains("/collectionGroups/intelligenceReportArchive/indexes/"))
+                and .queryScope == "COLLECTION"
+                and .state == "READY"
+                and ([.fields[] | select(.fieldPath != "__name__") | {fieldPath,order}] == ($fields | fromjson))
+              )
+            ' <<< "$indexes" >/dev/null; then
+              echo "Intelligence report archive composite index is READY."
+              exit 0
+            fi
+            echo "Intelligence archive index is not READY yet (attempt $attempt/40)."
+            sleep 15
+          done
+          echo "::error::Intelligence archive composite index did not become READY; dependent Functions and Hosting must remain blocked."
+          exit 1
 
       # Workload Identity Federation is deliberately restricted to THIS
       # backend workflow's GitHub OIDC subject. The old standalone EQ workflow
