@@ -37,3 +37,6 @@
 .nj-intel-check{min-height:36px}
 .nj-intel-proposal{border-top:1px solid #8e774c;padding:1rem 0}
 @media(max-width:700px){.nj-intel-layout{grid-template-columns:minmax(0,1fr)}.nj-intel nav{grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr));max-height:250px;overflow:auto}.nj-intel-heading{align-items:flex-start}.nj-intel-dates button{flex:1}}
+
+.nj-intel-chart div.is-negative{background:#a96e78}
+.nj-intel-chart-legend{display:block;margin:.35rem 0;font-size:.8rem;line-height:1.4}
