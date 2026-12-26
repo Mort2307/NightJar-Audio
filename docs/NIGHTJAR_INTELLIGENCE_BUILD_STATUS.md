@@ -135,3 +135,11 @@ These results apply to the code head stated above. No Firebase production resour
 - Scheduled archive records now classify coverage as `partial` when the department has known source/history/methodology gaps, even if every currently defined metric query succeeds. `no_source` remains reserved for a report with no metrics; `available` is possible only when there are no known gaps and all metric queries are available.
 - Updated the Data Quality metric label/definition so it counts partial or unavailable source coverage rather than incorrectly implying only query failures.
 - Added pure unit tests for no-source, unavailable-query, known-gap and complete-coverage cases, plus a source contract protecting the classification. Final-head CI is pending.
+
+
+## Archived coverage visibility (2026-12-26)
+
+- The bounded report archive metadata query now returns `coverageState` alongside period, frequency and generation time.
+- The owner archive list displays `available`, `partial`, `no_source` or `unknown` for older records created before the coverage field was added.
+- The client type keeps the field optional for backward compatibility. No report contents are fetched merely to display the archive list.
+- The archive query/index contract now verifies the additional selected field and UI rendering. Final-head CI is pending.
