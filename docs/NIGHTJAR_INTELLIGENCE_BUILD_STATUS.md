@@ -112,3 +112,12 @@ These results apply to the code head stated above. No Firebase production resour
 - Added unit regression tests for phone and WebAuthn factor claims and extended the dedicated emulator acceptance to assert denial for both, as well as for no second factor.
 - This aligns the backend with the existing NightJar authenticator enrollment and TOTP challenge flow. A real owner must still enrol/sign in with TOTP in the connected Firebase project; the emulator tests supply synthetic token claims and do not prove real enrollment.
 - TOTP hardening commits: `92acc51413571a61e1527303bac73f858f7bb9d6`, `0e7b12ce8ccd44456b159a42440d4b4a20e88659`, `f8227d414475bbb60a7e0b29b682125417cd5cf8`, followed by emulator coverage `ac12daa237da66a6cf7b4caf958e83f39b7450be` and regression contract `77804cabd480efcc315dc686eaecb2c9c008db1c`.
+
+
+## Review register ordering and composite index (2026-12-26)
+
+- The bounded owner review register now orders by `createdAt DESC` in Firestore before its 51-document query limit. This prevents sorting only an arbitrary first page in application code and potentially hiding newer review items.
+- Added the exact additive composite index `intelligenceWorkItems(department ASC, createdAt DESC)`.
+- Expanded `scripts/intelligence-index-contracts.mjs` to assert both the archive and review-register index/query definitions.
+- Expanded the backend release readiness poll to require both Intelligence composite indexes to reach Firestore `READY` before the dependent Functions can deploy. Hosting remains downstream of the successful index and Functions deployment.
+- The new index/query/readiness changes require final-head CI; no production index has been created.
