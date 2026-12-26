@@ -165,3 +165,9 @@ The final validated candidate includes the newest-first report archive and owner
 - Extended `scripts/intelligence-emulator.mjs` to verify that disabled Auth users, unverified email users, suspended account records and revoked sign-in tokens are denied by the same production Intelligence authentication path.
 - Kept the existing TOTP-only, non-TOTP factor, two-owner approvals, scoped grant, report scheduler/archive, audit and export-separation scenarios.
 - The static contract now requires these additional denial cases. The prior final candidate passed all seven checks; this expanded emulator suite requires its own final-head CI before it can be marked passed.
+
+
+## Rate-limit emulator acceptance (2026-12-26)
+
+- Extended the isolated Intelligence emulator acceptance to exercise the per-UID Firestore-backed request throttle. It performs the permitted request budget and asserts the next request is rejected with `resource-exhausted`.
+- The static source contract now requires this scenario. The current expanded identity and rate-limit suite must pass on its final candidate before being marked complete.
