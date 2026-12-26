@@ -21,3 +21,11 @@ export function parseSchedule(input:Record<string,unknown>):{department:Departme
 }
 export function scheduleId(department:Department,frequency:Frequency){return department+'_'+frequency;}
 export function archiveId(department:Department,frequency:Frequency,end:string){return scheduleId(department,frequency)+'_'+end;}
+
+export type ReportCoverageState='no_source'|'partial'|'available';
+/** A successful query does not make a report complete when the department
+ * still has documented source, history or methodology gaps. */
+export function reportCoverageState(metricStates:readonly string[],knownGap:string):ReportCoverageState{
+ if(metricStates.length===0)return 'no_source';
+ return metricStates.some(state=>state!=='available')||knownGap.trim().length>0?'partial':'available';
+}
