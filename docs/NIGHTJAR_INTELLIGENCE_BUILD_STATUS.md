@@ -1,6 +1,6 @@
 # NightJar Intelligence — integration candidate, 2026-12-26
 
-**Status: advancing integration candidate; not yet a full release.** Code head `ed1e869bb6fe17c3e90e984bfe79494ea3ee8c28` passed the GitHub modular validation, full Nightjar validation, PR preflight, backend release-plan and secret-history scan workflows on 2026-12-26. The full validation and preflight workflows include the backend `test:systems` suite (54 tests, including the five advanced-analysis tests); both passed. PR preflight also passed isolated verified-credit Firestore/Auth emulator checks. The no-deploy Hosting build also passed for that code head; no production deployment occurred. These checks do not constitute a live Firebase deployment or Intelligence-specific emulator acceptance. The target is the existing NightJar app and Firebase project, not a separate testing copy. PR #380 must remain unmerged until missing functionality, independent review, live infrastructure and acceptance are addressed.
+**Status: advancing integration candidate; not yet a full release.** Code head `ed1e869bb6fe17c3e90e984bfe79494ea3ee8c28` passed the GitHub modular validation, full Nightjar validation, PR preflight, backend release-plan and secret-history scan workflows on 2026-12-26. The full validation and preflight workflows include the backend `test:systems` suite (54 tests, including the five advanced-analysis tests); both passed. PR preflight also passed isolated verified-credit and dedicated Intelligence Auth/Firestore emulator acceptance using synthetic records in the disposable demo project. The no-deploy Hosting build also passed for that code head; no production deployment occurred. Emulator acceptance is not live Firebase production-schema acceptance. The target is the existing NightJar app and Firebase project, not a separate testing copy. PR #380 must remain unmerged until missing functionality, independent review, live infrastructure and acceptance are addressed.
 
 ## Implemented in the candidate
 
@@ -20,7 +20,7 @@
 
 - Frontend TypeScript, production Vite build and full validation (including source contracts and bundle budget).
 - Backend TypeScript build and 49 systems tests, including 14 Intelligence tests. Regression tests for source review gate and PDF/XLSX/CSV/JSON exports. Synthetic generated PDF and XLSX parsed with PyMuPDF and openpyxl respectively. Workflow YAML parsed locally.
-- No signed-in, production, emulator data/write, real owner TOTP, Firestore indexes, real metrics reconciliation, device accessibility, restore or live deployment acceptance has been performed. Actual independent approval and cloud authorization are pending. Local tests are not live security or user acceptance.
+- Dedicated Auth/Firestore emulator acceptance with synthetic data has passed, including the compiled Intelligence service authorization, two-owner workflows, schedules, archive, exports and audit path. No live production Firebase inspection, real owner TOTP enrolment/sign-in, production index creation/readiness, real metrics reconciliation, device accessibility, backup restore, independent human approval or deployment acceptance has been performed. Local/emulator tests are not live security or production user acceptance.
 
 ## Remaining work / release gates
 
@@ -89,3 +89,18 @@ Keep the existing Didit organization and invite the NightJar domain email as Adm
 - The acceptance path creates synthetic owner and operational-admin identities and fixtures, then checks the 19-department owner catalogue, MFA denial, no-grant denial, dashboard source queries, dual-owner schedule approval, actual scheduled report generation, archive retrieval, independent review of work items, scoped view/export grants, emergency department restore and audit writes.
 - Added it to the existing read-only PR preflight emulator job after the verified-credit emulator tests. The script refuses to run without both emulator host variables and the expected demo project. It deletes its created Auth users and terminates its Firestore connection; emulator data is discarded with the job.
 - This exercises the Intelligence backend service against emulated Auth/Firestore, not the deployed Cloud Functions runtime, production indexes, real owner sessions or live data. Its first GitHub preflight run is still required before the test can be considered passed.
+
+
+## Final verified candidate checks (2026-12-26)
+
+Code head `534de5472da68ae7a1321d3edbdb954e7c7713bd` passed all seven GitHub workflows:
+
+- `Nightjar validation` — success.
+- `NightJar PR preflight` — success, including frontend contracts/build, Functions typecheck/build, full systems tests, verified-credit emulators and the dedicated Intelligence Auth/Firestore emulator acceptance.
+- `Nightjar modular validation` — success.
+- `Nightjar build` — success.
+- `Nightjar PR build (no deployment)` — success; no Hosting deployment.
+- `Nightjar backend release candidates` — success; planning/validation only.
+- `NightJar secret history scan` — success.
+
+These results apply to the code head stated above. No Firebase production resource was inspected or changed by these CI runs. A subsequent documentation-only commit requires its own final-head CI before the branch can be called fully validated.
