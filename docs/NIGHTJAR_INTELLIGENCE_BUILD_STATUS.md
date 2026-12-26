@@ -158,3 +158,10 @@ Final candidate `a25be3172734f6bb09b42442fa857a667c53f847` passed all seven GitH
 - `NightJar secret history scan` — success.
 
 The final validated candidate includes the newest-first report archive and owner review register, both required composite indexes and their READY gate, honest known-gap coverage classification, visible archive coverage, TOTP-only server authorization, signed trend chart handling, and the offline handover. All evidence is from GitHub CI and disposable emulators. It does not constitute live Firebase inspection, real-owner TOTP enrollment, production index deployment, production data reconciliation, or production acceptance.
+
+
+## Expanded identity-denial emulator coverage (2026-12-26)
+
+- Extended `scripts/intelligence-emulator.mjs` to verify that disabled Auth users, unverified email users, suspended account records and revoked sign-in tokens are denied by the same production Intelligence authentication path.
+- Kept the existing TOTP-only, non-TOTP factor, two-owner approvals, scoped grant, report scheduler/archive, audit and export-separation scenarios.
+- The static contract now requires these additional denial cases. The prior final candidate passed all seven checks; this expanded emulator suite requires its own final-head CI before it can be marked passed.
