@@ -52,4 +52,11 @@ const functionDeploy=hostingWorkflow.indexOf("dispatch_and_verify 'functions:sel
 assert.ok(indexDeploy>=0&&functionDeploy>indexDeploy,
   'Hosting workflow must wait for index deployment before Intelligence Functions.');
 
-console.log('Intelligence archive, analytics semantics, source transparency, release sequencing and handover contracts passed.');
+const emulator=readFileSync('scripts/intelligence-emulator.mjs','utf8');
+assert.match(emulator,/demo-nightjar-credit-ci/);
+assert.match(emulator,/runIntelligenceReports/);
+assert.match(emulator,/Two-owner report schedule approval/);
+const preflight=readFileSync('.github/workflows/nightjar-pr-preflight.yml','utf8');
+assert.match(preflight,/node scripts\/intelligence-emulator\.mjs/);
+
+console.log('Intelligence archive, analytics semantics, source transparency, emulator acceptance, release sequencing and handover contracts passed.');
