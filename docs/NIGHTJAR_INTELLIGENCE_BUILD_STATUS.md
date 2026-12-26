@@ -71,3 +71,13 @@ Keep the existing Didit organization and invite the NightJar domain email as Adm
 - Hardened the production release sequence to require the exact independent review gate before Firestore index deployment as well as the two scoped Intelligence Functions. The Hosting release workflow now deploys the additive index first, then the two Functions, and only then publishes Hosting. No live deployment has occurred.
 - Added `docs/NIGHTJAR_INTELLIGENCE_FIREBASE_HANDOVER.md`, a read-only-first handover and acceptance runbook covering actual schemas, retention, privacy, MFA, emulator validation, cost controls, deployment order and rollback checks.
 - These changes are on the current feature branch after commit `f76d193d15173a5c1aeadca519eff3564b347ff2`. Their final-head GitHub validation is pending; the previous commit `f76d193` had only its backend release-candidate check confirmed before these follow-up commits.
+
+
+## Final integration-readiness improvements (2026-12-26)
+
+- Intelligence metric cards now expose the source collection and distinguish a completed source query from an unavailable query. The dashboard continues to state that historical coverage and retention have not yet been verified; query success is not presented as proof of completeness.
+- The source/index contract now checks the visible source metadata, the unverified-coverage notice, finance/listening semantic regression assertions, the composite index definition and the query order.
+- The backend release workflow installs the Google Cloud CLI for index-only releases and polls the exact composite index until Firestore reports `READY`. It fails closed after the bounded wait rather than allowing dependent Functions and Hosting to proceed while the index is still building.
+- The Hosting workflow waits for the index deployment run to complete successfully before dispatching the two Intelligence Functions; Hosting remains after both.
+- Firebase handover documentation now explicitly records this index readiness gate.
+- These changes are in the current feature branch following commit `f76d193d15173a5c1aeadca519eff3564b347ff2`. The final branch-head CI must complete before the candidate is considered validated.
