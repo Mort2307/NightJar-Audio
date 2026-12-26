@@ -23,4 +23,12 @@ const limit=query.indexOf('.limit(101)');
 assert.ok(where>=0&&order>where&&select>order&&limit>select,
   'Archive query must sort newest first before selecting bounded metadata (101 rows).');
 
-console.log('Intelligence archive query/index contract passed.');
+
+const metricTests=readFileSync('functions/src/intelligence/intelligence.test.ts','utf8');
+assert.match(metricTests,/finance metrics preserve settlement, adjustment and unit semantics/);
+assert.match(metricTests,/listening metrics never reinterpret raw events as qualified listening/);
+const metrics=readFileSync('functions/src/intelligence/metrics.ts','utf8');
+assert.match(metrics,/Raw recorded events; not qualified listens, unique listeners or listening minutes/);
+assert.match(metrics,/Lifetime authoritative listenCount on currently released recordings; not a period total/);
+
+console.log('Intelligence archive index and analytics semantics contracts passed.');
