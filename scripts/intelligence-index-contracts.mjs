@@ -33,7 +33,8 @@ assert.match(metrics,/Lifetime authoritative listenCount on currently released r
 
 const workspace=readFileSync('src/components/NightjarIntelligenceWorkspace.tsx','utf8');
 assert.match(workspace,/Source collection:/);
-assert.match(workspace,/Source query unavailable/);
+assert.match(workspace,/Query unavailable/);
+assert.match(workspace,/Query completed/);
 const handover=readFileSync('docs/NIGHTJAR_INTELLIGENCE_FIREBASE_HANDOVER.md','utf8');
 assert.match(handover,/Read-only connection and baseline/);
 assert.match(handover,/Auth and authorization acceptance/);
