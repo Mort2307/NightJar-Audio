@@ -53,7 +53,7 @@ export function DepartmentOperations({department}:{department:Department}){
      <h4>Report archive</h4>{archive.limited&&<p>Showing a bounded subset of reports.</p>}
      <label>Filter report frequency<select value={archiveFrequency} onChange={e=>setArchiveFrequency(e.target.value as Frequency|'all')}><option value="all">All frequencies</option>{frequencies.map(f=><option key={f} value={f}>{f}</option>)}</select></label>
      {!archive.reports.length&&<p>No automated reports generated yet.</p>}{archive.reports.length>0&&!visibleReports.length&&<p>No archived reports match this frequency.</p>}
-     {visibleReports.map(r=><article className="nj-intel-proposal" key={r.id}><strong>{r.frequency} report — period ending {r.periodEnd}</strong><p>Generated {new Date(r.generatedAt).toLocaleString('en-GB')}</p><div className="nj-intel-actions">{formats.map(format=><button key={format} className="secondary-button" disabled={busy} onClick={()=>void execute(async()=>{downloadReport(await intelligence.archivedReport(department,r.id),format);setMessage('Internal report prepared.');})}>{format.toUpperCase()}</button>)}</div></article>)}
+     {visibleReports.map(r=><article className="nj-intel-proposal" key={r.id}><strong>{r.frequency} report — period ending {r.periodEnd}</strong><p>Generated {new Date(r.generatedAt).toLocaleString('en-GB')} · Coverage: {r.coverageState??'unknown'}</p><div className="nj-intel-actions">{formats.map(format=><button key={format} className="secondary-button" disabled={busy} onClick={()=>void execute(async()=>{downloadReport(await intelligence.archivedReport(department,r.id),format);setMessage('Internal report prepared.');})}>{format.toUpperCase()}</button>)}</div></article>)}
    </>}
  </section>;
 }
