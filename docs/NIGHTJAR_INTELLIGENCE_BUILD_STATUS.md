@@ -1,6 +1,6 @@
 # NightJar Intelligence — integration candidate, 2026-12-26
 
-**Status: advancing integration candidate; not yet a full release.** Latest PR head `960bc59afbb60b76c9a7b08f9c87fabd4bf10ec5` passed the GitHub modular validation, full Nightjar validation, PR preflight, backend release-plan, no-deploy Hosting build and secret-history scan workflows on 2026-12-26. The full validation and preflight workflows include the backend `test:systems` suite; preflight also ran the isolated verified-credit emulator checks. These checks passed for that exact head. They do not constitute a live Firebase deployment or Intelligence-specific production emulator acceptance. The target is the existing NightJar app and Firebase project, not a separate testing copy. PR #380 must remain unmerged until missing functionality, independent review, live infrastructure and acceptance are addressed.
+**Status: advancing integration candidate; not yet a full release.** Code head `ed1e869bb6fe17c3e90e984bfe79494ea3ee8c28` passed the GitHub modular validation, full Nightjar validation, PR preflight, backend release-plan and secret-history scan workflows on 2026-12-26. The full validation and preflight workflows include the backend `test:systems` suite (54 tests, including the five advanced-analysis tests); both passed. PR preflight also passed isolated verified-credit Firestore/Auth emulator checks. The no-deploy Hosting build is still being observed separately. These checks do not constitute a live Firebase deployment or Intelligence-specific emulator acceptance. The target is the existing NightJar app and Firebase project, not a separate testing copy. PR #380 must remain unmerged until missing functionality, independent review, live infrastructure and acceptance are addressed.
 
 ## Implemented in the candidate
 
@@ -37,17 +37,18 @@ Keep the existing Didit organization and invite the NightJar domain email as Adm
 ## Offline advanced calculations added (2026-12-26)
 
 - Added pure, coverage-aware cohort retention, experiment arm comparison, read-only settlement reconciliation and bounded linear forecast functions in `functions/src/intelligence/advanced-analysis.ts`.
-- Added five regression tests and registered them in the standard backend systems suite. The complete `npm run test:systems` suite passed in both GitHub `Nightjar validation` and `NightJar PR preflight` on the exact head above; the new advanced-analysis tests were included.
+- Added five regression tests and registered them in the standard backend systems suite. The complete `npm run test:systems` suite passed in both GitHub `Nightjar validation` and `NightJar PR preflight` on code head `ed1e869bb6fe17c3e90e984bfe79494ea3ee8c28`; 54 tests passed, including the five advanced-analysis tests.
 - Missing, incomplete, duplicate, invalid and overflow inputs fail closed. Forecasts require contiguous complete UTC history. Experiment significance is not claimed; the normal approximation is a screening statistic only and does not establish randomisation integrity, causation or sequential validity.
 - These calculations are not connected to production collections, departmental dashboards or scheduled reports. Live schema, retention, deduplication, privacy-safe aggregation and source reconciliation remain required before activation. No model provider, external report delivery or production deployment has been added.
 
 
-## Verified GitHub checks (2026-12-26)
+## Verified GitHub checks (2026-12-26, code head `ed1e869bb6fe17c3e90e984bfe79494ea3ee8c28`)
 
 - `Nightjar validation` — success; includes app validation, Functions typecheck, full systems test suite, release-scope tests and backend audit guard where applicable.
 - `NightJar PR preflight` — success; includes frontend contracts/build, Functions typecheck/build, entitlement and Didit guard suites, full systems suite, audit guard and isolated verified-credit Firestore/Auth emulator security checks. These emulator checks are not Intelligence-specific production-schema acceptance.
 - `Nightjar modular validation` — success; frontend build and Functions typecheck.
-- `Nightjar PR build (no deployment)` — success; Hosting build only, no deploy.
+- `Nightjar PR build (no deployment)` — build-only workflow; result was still in progress at the time this status was updated.
 - `Nightjar backend release candidates` — success; advisory/planning only, no deploy.
 - `NightJar secret history scan` — success.
-- All results above are tied to PR #380 head `960bc59afbb60b76c9a7b08f9c87fabd4bf10ec5`. Any subsequent commit requires its own checks before it can be treated as validated.
+- Results above are tied to PR #380 code head `ed1e869bb6fe17c3e90e984bfe79494ea3ee8c28`. Any subsequent commit requires its own checks before it can be treated as validated.
+- The Intelligence snapshot-count query now applies the same `LIMIT + 1` ceiling as sum and period queries, returning a source-unavailable result rather than aggregating an unbounded collection.
