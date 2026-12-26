@@ -128,3 +128,10 @@ These results apply to the code head stated above. No Firebase production resour
 - Daily trend bars now scale using absolute values so negative finance adjustments render with a valid bar height instead of an invalid negative CSS height.
 - Negative values receive a distinct bar style and an explanatory legend; the tabular values remain signed and formatted in pence/GBP.
 - Added a static regression contract for absolute-height scaling and negative-value styling. Final-head CI is pending for this presentation change.
+
+
+## Archived report coverage honesty (2026-12-26)
+
+- Scheduled archive records now classify coverage as `partial` when the department has known source/history/methodology gaps, even if every currently defined metric query succeeds. `no_source` remains reserved for a report with no metrics; `available` is possible only when there are no known gaps and all metric queries are available.
+- Updated the Data Quality metric label/definition so it counts partial or unavailable source coverage rather than incorrectly implying only query failures.
+- Added pure unit tests for no-source, unavailable-query, known-gap and complete-coverage cases, plus a source contract protecting the classification. Final-head CI is pending.
