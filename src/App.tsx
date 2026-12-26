@@ -109,6 +109,7 @@ import { MEMBER_PAYMENT_FEATURES_ENABLED } from './platform/nightjar-financial-v
 import NightjarFinancePreview from './components/NightjarFinancePreview';
 import NightjarSettings from './components/NightjarSettings';
 import AdminWorkspaceTabs, { type AdminWorkspace } from './components/AdminWorkspaceTabs';
+import NightjarIntelligenceWorkspace from './components/NightjarIntelligenceWorkspace';
 import CommitmentControlCentre from './components/CommitmentControlCentre';
 import CompensationControlCentre from './components/CompensationControlCentre';
 import VerifiedCreditWorkspace from './components/VerifiedCreditWorkspace';
@@ -641,7 +642,7 @@ function App() {
   });
   const [adminProfileViewerUserId, setAdminProfileViewerUserId] = useState<string | null>(null);
   const [adminWorkspace, setAdminWorkspace] = useState<AdminWorkspace>(() => {
-    const match = window.location.pathname.match(/^\/admin\/workspace\/(overview|people|content|launch|didit|contributors|finance|security|assistance|tools)\/?$/);
+    const match = window.location.pathname.match(/^\/admin\/workspace\/(overview|people|content|launch|didit|contributors|finance|security|assistance|tools|intelligence)\/?$/);
     return (match?.[1] ?? 'overview') as AdminWorkspace;
   });
   const [adminApplications, setAdminApplications] = useState<any[]>([]);
@@ -1271,7 +1272,7 @@ function App() {
         const peopleFromPath = value.match(/^admin\/people\/(listener|creator|writer|editor|artist|admin)$/)?.[1];
         setAdminPanel((panelFromPath ?? null) as typeof adminPanel);
         setAdminPeopleRole((peopleFromPath ?? null) as typeof adminPeopleRole);
-        const workspaceFromPath = value.match(/^admin\/workspace\/(overview|people|content|launch|finance|security|assistance|tools|contributors)$/)?.[1];
+        const workspaceFromPath = value.match(/^admin\/workspace\/(overview|people|content|launch|finance|security|assistance|tools|contributors|intelligence)$/)?.[1];
         setAdminWorkspace((workspaceFromPath ?? 'overview') as AdminWorkspace);
       } else {
         setAdminPanel(null);
@@ -6382,6 +6383,7 @@ function App() {
               pendingScripts={adminScripts.filter((item:any)=>['Submitted','Under review'].includes(String(item.status))).length}
               openAlerts={securityAlerts.filter((item:any)=>item.status === 'open').length}
             />
+            {adminWorkspace === 'intelligence' && <NightjarIntelligenceWorkspace />}
             {adminWorkspace === 'contributors' && <div className="nj-contributor-systems-workspace">
               <Suspense fallback={<NightjarSkeleton variant="cards" count={2} label="Loading contributor commitment controls" />}>
                 <CommitmentControlCentre />
