@@ -121,3 +121,10 @@ These results apply to the code head stated above. No Firebase production resour
 - Expanded `scripts/intelligence-index-contracts.mjs` to assert both the archive and review-register index/query definitions.
 - Expanded the backend release readiness poll to require both Intelligence composite indexes to reach Firestore `READY` before the dependent Functions can deploy. Hosting remains downstream of the successful index and Functions deployment.
 - The new index/query/readiness changes require final-head CI; no production index has been created.
+
+
+## Signed-value trend chart hardening (2026-12-26)
+
+- Daily trend bars now scale using absolute values so negative finance adjustments render with a valid bar height instead of an invalid negative CSS height.
+- Negative values receive a distinct bar style and an explanatory legend; the tabular values remain signed and formatted in pence/GBP.
+- Added a static regression contract for absolute-height scaling and negative-value styling. Final-head CI is pending for this presentation change.
