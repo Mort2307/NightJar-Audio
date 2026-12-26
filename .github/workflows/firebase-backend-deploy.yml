@@ -290,29 +290,34 @@ jobs:
               | tee "$RUNNER_TEMP/nightjar-deploy.log"
           fi
 
-      - name: Wait for Intelligence archive composite index to become READY
+      - name: Wait for Intelligence composite indexes to become READY
         if: ${{ inputs.scope == 'firestore:indexes' }}
         shell: bash
         run: |
           set -euo pipefail
-          expected='[{"fieldPath":"department","order":"ASCENDING"},{"fieldPath":"periodEnd","order":"DESCENDING"}]'
+          expected='[
+            {"collectionGroup":"intelligenceReportArchive","queryScope":"COLLECTION","fields":[{"fieldPath":"department","order":"ASCENDING"},{"fieldPath":"periodEnd","order":"DESCENDING"}]},
+            {"collectionGroup":"intelligenceWorkItems","queryScope":"COLLECTION","fields":[{"fieldPath":"department","order":"ASCENDING"},{"fieldPath":"createdAt","order":"DESCENDING"}]}
+          ]'
           for attempt in $(seq 1 40); do
             indexes="$(gcloud firestore indexes composite list --database='(default)' --project=nightjar-audio --format=json)"
-            if jq -e --arg fields "$expected" '
-              any(.[]?;
-                ((.name // "") | contains("/collectionGroups/intelligenceReportArchive/indexes/"))
-                and .queryScope == "COLLECTION"
-                and .state == "READY"
-                and ([.fields[] | select(.fieldPath != "__name__") | {fieldPath,order}] == ($fields | fromjson))
+            if jq -e --argjson expected "$expected" '
+              all($expected[] as $target;
+                any(.[]?;
+                  ((.name // "") | contains("/collectionGroups/" + $target.collectionGroup + "/indexes/"))
+                  and .queryScope == $target.queryScope
+                  and .state == "READY"
+                  and ([.fields[] | select(.fieldPath != "__name__") | {fieldPath,order}] == $target.fields)
+                )
               )
             ' <<< "$indexes" >/dev/null; then
-              echo "Intelligence report archive composite index is READY."
+              echo "All required Intelligence composite indexes are READY."
               exit 0
             fi
-            echo "Intelligence archive index is not READY yet (attempt $attempt/40)."
+            echo "One or more Intelligence indexes are still building (attempt $attempt/40)."
             sleep 15
           done
-          echo "::error::Intelligence archive composite index did not become READY; dependent Functions and Hosting must remain blocked."
+          echo "::error::Required Intelligence composite indexes did not become READY; dependent Functions and Hosting must remain blocked."
           exit 1
 
       # Workload Identity Federation is deliberately restricted to THIS
