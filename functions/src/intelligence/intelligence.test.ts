@@ -47,6 +47,38 @@ test('periods are inclusive UTC calendar dates with equal-length prior compariso
  assert.equal(result.end,Date.UTC(2026,11,26));
  for(const p of [{start:'2026-02-30',end:'2026-03-01'},{start:'2026-12-26',end:'2026-12-26'},{start:'2026-01-01',end:'2026-12-25'},{start:'2026-12-20',end:'2026-12-19'}])assert.throws(()=>periodBounds(p,now));
 });
+test('finance metrics preserve settlement, adjustment and unit semantics',()=>{
+ const finance=metricsFor('finance');
+ const settlements=finance.find(m=>m.id==='settlements')!;
+ const reconciled=finance.find(m=>m.id==='settledNet')!;
+ const adjustments=finance.find(m=>m.id==='adjustments')!;
+ assert.equal(settlements.collection,'financeRevenueSettlements');
+ assert.equal(settlements.dateField,'settledAt');
+ assert.equal(settlements.dateString,true);
+ assert.equal(reconciled.filter?.field,'status');
+ assert.equal(reconciled.filter?.value,'reconciled');
+ assert.equal(reconciled.sum,'eligibleNetRevenuePence');
+ assert.equal(reconciled.unit,'pence');
+ assert.equal(adjustments.collection,'financeRevenueAdjustments');
+ assert.equal(adjustments.dateField,'createdAt');
+ assert.equal(adjustments.sum,'amountPence');
+ assert.equal(adjustments.signed,true);
+ assert.match(adjustments.description,/recording date/);
+});
+test('listening metrics never reinterpret raw events as qualified listening',()=>{
+ const raw=metricsFor('listener').find(m=>m.id==='telemetry')!;
+ const lifetime=metricsFor('content').find(m=>m.id==='liveListens')!;
+ assert.equal(raw.collection,'listeningEvents');
+ assert.equal(raw.kind,'period');
+ assert.equal(raw.dateField,'createdAt');
+ assert.equal(raw.sum,undefined);
+ assert.match(raw.description,/not qualified listens/);
+ assert.equal(lifetime.collection,'releases');
+ assert.equal(lifetime.kind,'snapshot');
+ assert.equal(lifetime.sum,'listenCount');
+ assert.match(lifetime.description,/Lifetime authoritative listenCount/);
+ assert.match(lifetime.description,/not a period total/);
+});
 test('comparison uses zero-denominator unavailable rather than infinity',()=>{
  assert.deepEqual(compare(5,0),{absolute:5,percent:null});
  assert.deepEqual(compare(75,100),{absolute:-25,percent:-25});
