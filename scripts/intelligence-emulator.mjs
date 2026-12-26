@@ -70,7 +70,11 @@ try{
   await call(ownerA,{action:'proposeSchedule',department:'command',frequency:'daily',enabled:true,reason,requestId:scheduleRequest});
   await call(ownerB,{action:'review',proposalId:ownerA.uid+'_'+scheduleRequest,decision:'approve',reason});
   await runIntelligenceReports();
-  const reportPeriodEnd=day(utcToday-DAY);
+  const scheduleDoc=await db.collection('intelligenceReportSchedules').doc('command_daily').get();
+  assert.equal(scheduleDoc.data()?.enabled,true);
+  assert.ok(typeof scheduleDoc.data()?.lastRunAtMs==='number','Scheduled runner must record its successful run.');
+  const lastRun=new Date(scheduleDoc.data().lastRunAtMs);
+  const reportPeriodEnd=day(Date.UTC(lastRun.getUTCFullYear(),lastRun.getUTCMonth(),lastRun.getUTCDate())-DAY);
   const reportId='command_daily_'+reportPeriodEnd;
   const archive=await db.collection('intelligenceReportArchive').doc(reportId).get();
   assert.equal(archive.exists,true,'Approved daily schedule must create an archived report.');
