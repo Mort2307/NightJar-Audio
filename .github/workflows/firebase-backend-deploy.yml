@@ -39,6 +39,7 @@ on:
 
 permissions:
   contents: read
+  pull-requests: read # Independently reviewed Intelligence provenance.
   id-token: write
 
 concurrency:
@@ -95,6 +96,12 @@ jobs:
         with:
           node-version: 22
           cache: npm
+
+      - name: Verify independent Intelligence source review
+        if: ${{ hashFiles('docs/NIGHTJAR_INTELLIGENCE_FOLLOWUP.json') != '' && (inputs.scope == 'functions' || inputs.scope == 'all-backend' || (inputs.scope == 'functions:selected' && (contains(inputs.function_names, 'nightjarIntelligence') || contains(inputs.function_names, 'scheduledNightjarIntelligenceReports')))) }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/intelligence-source-review-gate.mjs
 
       - name: Verify WIF GitHub Actions variables
         env:

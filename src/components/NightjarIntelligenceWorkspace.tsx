@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react';
 import { BarChart3, Download, RefreshCw, ShieldCheck, Search, ArrowLeft } from 'lucide-react';
 import { intelligence, departments, type Access, type Dashboard, type Department, type Metric, type OwnerStatus, type Period } from '../platform/firebase-intelligence';
+import NightjarIntelligenceMfa from './NightjarIntelligenceMfa';
+import { DepartmentOperations } from './NightjarIntelligenceOperations';
+import { downloadReport,type ReportFormat } from '../platform/intelligence-report-files';
 import './NightjarIntelligenceWorkspace.css';
 
 const keys=Object.keys(departments) as Department[];
@@ -9,20 +12,6 @@ const date=(ms:number)=>new Date(ms).toISOString().slice(0,10);
 const defaultPeriod=():Period=>{const today=Math.floor(Date.now()/DAY)*DAY;return {start:date(today-30*DAY),end:date(today-DAY)};};
 const number=(value:number|null|undefined,unit:Metric['unit']='count')=>value==null?'Unavailable':unit==='pence'?new Intl.NumberFormat('en-GB',{style:'currency',currency:'GBP'}).format(value/100):new Intl.NumberFormat('en-GB').format(value);
 const errorMessage=(error:unknown)=>error instanceof Error?error.message:'Could not connect to Intelligence. Try again.';
-const safeCell=(value:unknown)=>{let s=String(value??'');if(/^[=+\-@\t\r]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"';};
-function downloadReport(report:Dashboard,format:'csv'|'json'){
-  let content:string;
-  if(format==='json')content=JSON.stringify(report,null,2);
-  else {
-    const rows:unknown[][]=[['NightJar Intelligence',report.classification],['Department',report.label],['Generated UTC',report.generatedAt],['Metric version',report.version],['Period start',report.period.start],['Period end',report.period.end],['Previous start',report.period.previousStart],['Previous end',report.period.previousEnd],['Coverage',report.coverage],['Known gaps',report.gap],[],['Metric','State','Current','Previous','Absolute change','Percentage change','Unit','Scope','Source','Definition']];
-    for(const m of report.metrics)rows.push([m.label,m.state,m.current,m.previous,m.absolute,m.percent,m.unit,m.kind,m.source,m.description]);
-    rows.push([],['Daily series','Date','Value','Unit']);
-    for(const m of report.metrics)for(const point of m.series)rows.push([m.label,point.date,point.value,m.unit]);
-    content=rows.map(r=>r.map(safeCell).join(',')).join('\r\n');
-  }
-  const url=URL.createObjectURL(new Blob([content],{type:format==='csv'?'text/csv;charset=utf-8':'application/json'}));
-  const link=document.createElement('a');link.href=url;link.download='NightJar-'+report.department+'-'+report.period.end+'.'+format;document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
-}
 function MetricView({metric}:{metric:Metric}){
   const max=Math.max(1,...metric.series.map(p=>p.value));
   return <article className="nj-intel-metric">
@@ -40,8 +29,8 @@ function MetricView({metric}:{metric:Metric}){
 }
 function OwnerControls({onChange}:{onChange:()=>void}){
   const [status,setStatus]=useState<OwnerStatus|null>(null),[error,setError]=useState(''),[busy,setBusy]=useState(false),[notice,setNotice]=useState('');
-  const [mode,setMode]=useState<'flag'|'grant'>('flag'),[department,setDepartment]=useState<Department>('command'),[disabled,setDisabled]=useState(true),[reason,setReason]=useState('');
-  const [grantDepartments,setGrantDepartments]=useState<Department[]>([]),[canExport,setCanExport]=useState(false),[days,setDays]=useState(7),[review,setReview]=useState<{id:string;decision:'approve'|'reject'}|null>(null),[reviewReason,setReviewReason]=useState('');
+  const [mode,setMode]=useState<'flag'|'grant'|'emergency'>('flag'),[department,setDepartment]=useState<Department>('command'),[disabled,setDisabled]=useState(true),[reason,setReason]=useState('');
+  const [grantDepartments,setGrantDepartments]=useState<Department[]>([]),[canExport,setCanExport]=useState(false),[days,setDays]=useState(7),[review,setReview]=useState<{id:string;decision:'approve'|'reject'|'confirm'|'restore'}|null>(null),[reviewReason,setReviewReason]=useState('');
   const reload=async()=>{setError('');setBusy(true);try{setStatus(await intelligence.ownerStatus());}catch(e){setError(errorMessage(e));}finally{setBusy(false);}};
   useEffect(()=>{void reload();},[]);
   const submit=async()=>{
@@ -49,11 +38,12 @@ function OwnerControls({onChange}:{onChange:()=>void}){
     try{
       const requestId=crypto.randomUUID();
       if(mode==='flag')await intelligence.proposeFlag(department,disabled,reason,requestId);
+      else if(mode==='emergency')await intelligence.emergencyDisable(department,reason,requestId);
       else await intelligence.proposeGrant('nightjar.audio.app@gmail.com',Object.fromEntries(grantDepartments.map(d=>[d,canExport?['view','export']:['view']])),Date.now()+days*DAY,reason,requestId);
-      setNotice('Proposal saved. The other owner must review it.');setReason('');await reload();
+      setNotice(mode==='emergency'?'Department disabled. The other owner must review within 24 hours.':'Proposal saved. The other owner must review it.');setReason('');await reload();
     }catch(e){setError(errorMessage(e));}finally{setBusy(false);}
   };
-  const submitReview=async()=>{if(!review)return;setBusy(true);setError('');setNotice('');try{await intelligence.review(review.id,review.decision,reviewReason);setNotice('Review recorded.');setReview(null);setReviewReason('');await reload();onChange();}catch(e){setError(errorMessage(e));}finally{setBusy(false);}};
+  const submitReview=async()=>{if(!review)return;setBusy(true);setError('');setNotice('');try{if(review.decision==='confirm'||review.decision==='restore')await intelligence.emergencyReview(review.id,review.decision,reviewReason);else await intelligence.review(review.id,review.decision,reviewReason);setNotice('Review recorded.');setReview(null);setReviewReason('');await reload();onChange();}catch(e){setError(errorMessage(e));}finally{setBusy(false);}};
   return <section className="nj-intel-owner" aria-label="Owner Control Centre">
     <h3><ShieldCheck aria-hidden="true" size={20}/> Owner Control Centre</h3>
     <p>Intelligence-only controls. Changes require both owners. Sign in with MFA within five minutes before submitting or reviewing a change.</p>
@@ -61,17 +51,19 @@ function OwnerControls({onChange}:{onChange:()=>void}){
     <button className="secondary-button" disabled={busy} onClick={()=>void reload()}><RefreshCw size={16}/> Refresh approvals</button>
     {status&&<><p>Configuration revision {status.revision} · {status.disabled.length?status.disabled.map(d=>departments[d]).join(', ')+' disabled':'No departments disabled'}</p>
       <form onSubmit={e=>{e.preventDefault();void submit();}} className="nj-intel-form">
-        <label>Proposal type<select value={mode} onChange={e=>setMode(e.target.value as typeof mode)}><option value="flag">Department enable / disable</option><option value="grant">Temporary operational administrator permission</option></select></label>
-        {mode==='flag'?<><label>Department<select value={department} onChange={e=>setDepartment(e.target.value as Department)}>{keys.map(d=><option value={d} key={d}>{departments[d]}</option>)}</select></label><label>State<select value={disabled?'disabled':'enabled'} onChange={e=>setDisabled(e.target.value==='disabled')}><option value="disabled">Disable</option><option value="enabled">Enable</option></select></label></>:<>
+        <label>Proposal type<select value={mode} onChange={e=>setMode(e.target.value as typeof mode)}><option value="flag">Department enable / disable</option><option value="grant">Temporary operational administrator permission</option><option value="emergency">Emergency department disable</option></select></label>
+        {mode==='flag'||mode==='emergency'?<><label>Department<select value={department} onChange={e=>setDepartment(e.target.value as Department)}>{keys.map(d=><option value={d} key={d}>{departments[d]}</option>)}</select></label>{mode==='flag'?<label>State<select value={disabled?'disabled':'enabled'} onChange={e=>setDisabled(e.target.value==='disabled')}><option value="disabled">Disable</option><option value="enabled">Enable</option></select></label>:<p>Emergency action immediately disables only this Intelligence department. The other owner is notified in the internal review record and must review it within 24 hours. This cannot change payments, permissions or accounts.</p>}</>:<>
           <p>Existing operational administrator account only. No permissions selected will revoke its Intelligence access. Wider administrator access needs the legacy entry gate migration.</p>
           <fieldset><legend>Departments</legend>{keys.map(d=><label className="nj-intel-check" key={d}><input type="checkbox" checked={grantDepartments.includes(d)} onChange={e=>setGrantDepartments(prev=>e.target.checked?[...prev,d]:prev.filter(x=>x!==d))}/>{departments[d]}</label>)}</fieldset>
           <label className="nj-intel-check"><input type="checkbox" checked={canExport} onChange={e=>setCanExport(e.target.checked)}/> Permit internal exports</label><label>Expires after (days)<input type="number" min={1} max={30} value={days} onChange={e=>setDays(Number(e.target.value))}/></label>
         </>}
         <label>Reason<textarea required minLength={12} maxLength={500} value={reason} onChange={e=>setReason(e.target.value)}/></label>
-        <button className="primary-button" disabled={busy||reason.trim().length<12}>Submit proposal</button>
+        <button className="primary-button" disabled={busy||reason.trim().length<12}>{mode==='emergency'?'Confirm emergency disable':'Submit proposal'}</button>
       </form>
       <h4>Latest approval requests</h4>{!status.proposals.length&&<p>No requests recorded.</p>}
-      {status.proposals.map(p=><article className="nj-intel-proposal" key={p.id}><strong>{p.kind==='flag'?(p.disabled?'Disable ':'Enable ')+departments[p.department!]:'Temporary operational access'}</strong><p>{p.status} · {p.proposerIsYou?'Proposed by you':'Proposed by other owner'}</p><p>{p.reason}</p>{p.kind==='grant'&&<p>{Object.entries(p.permissions??{}).map(([key,actions])=>departments[key as Department]+': '+actions.join(', ')).join('; ')||'Revoke all Intelligence permissions'}</p>}
+      {status.proposals.map(p=><article className="nj-intel-proposal" key={p.id}><strong>{p.kind==='flag'?(p.disabled?'Disable ':'Enable ')+departments[p.department!]:p.kind==='schedule'?(p.enabled?'Enable ':'Disable ')+p.frequency+' report · '+departments[p.department!]:p.kind==='emergency'?'Emergency disable · '+departments[p.department!]: 'Temporary operational access'}</strong><p>{p.status} · {p.proposerIsYou?'Proposed by you':'Proposed by other owner'}</p><p>{p.reason}</p>{p.kind==='grant'&&<p>{Object.entries(p.permissions??{}).map(([key,actions])=>departments[key as Department]+': '+actions.join(', ')).join('; ')||'Revoke all Intelligence permissions'}</p>}
+        {p.status==='emergency_pending_review'&&<p role="status">Review due {p.reviewDueAtMs?new Date(p.reviewDueAtMs).toLocaleString('en-GB'):'within 24 hours'}{p.reviewDueAtMs&&p.reviewDueAtMs<Date.now()?' · Overdue':''}</p>}
+        {p.status==='emergency_pending_review'&&!p.proposerIsYou&&<div className="nj-intel-actions"><button className="secondary-button" disabled={busy} onClick={()=>{setReview({id:p.id,decision:'confirm'});setReviewReason('');}}>Review to confirm disable</button><button className="secondary-button" disabled={busy} onClick={()=>{setReview({id:p.id,decision:'restore'});setReviewReason('');}}>Review to restore</button></div>}
         {p.status==='pending'&&!p.proposerIsYou&&<div className="nj-intel-actions"><button disabled={busy} className="secondary-button" onClick={()=>{setReview({id:p.id,decision:'approve'});setReviewReason('');}}>Review for approval</button><button disabled={busy} className="secondary-button" onClick={()=>{setReview({id:p.id,decision:'reject'});setReviewReason('');}}>Review for rejection</button></div>}
         {review?.id===p.id&&<form onSubmit={e=>{e.preventDefault();void submitReview();}}><label>Review reason<textarea required minLength={12} maxLength={500} value={reviewReason} onChange={e=>setReviewReason(e.target.value)}/></label><div className="nj-intel-actions"><button type="button" className="secondary-button" onClick={()=>setReview(null)}>Cancel</button><button className="primary-button" disabled={busy||reviewReason.trim().length<12}>Confirm {review.decision}</button></div></form>}
       </article>)}
@@ -84,11 +76,11 @@ export default function NightjarIntelligenceWorkspace(){
   const [dashboard,setDashboard]=useState<Dashboard|null>(null),[error,setError]=useState(''),[busy,setBusy]=useState(false),[exporting,setExporting]=useState(false),[ownerOpen,setOwnerOpen]=useState(false);
   useEffect(()=>{let cancelled=false;setAccess(null);setDashboard(null);setAccessError('');intelligence.access().then(result=>{if(cancelled)return;setAccess(result);setSelected(previous=>result.available.includes(previous)?previous:result.available[0]??'command');}).catch(e=>{if(!cancelled)setAccessError(errorMessage(e));});return()=>{cancelled=true;};},[accessVersion]);
   useEffect(()=>{if(!access?.available.includes(selected)||ownerOpen)return;let cancelled=false;setBusy(true);setDashboard(null);setError('');intelligence.dashboard(selected,applied).then(result=>{if(!cancelled)setDashboard(result);}).catch(e=>{if(!cancelled)setError(errorMessage(e));}).finally(()=>{if(!cancelled)setBusy(false);});return()=>{cancelled=true;};},[access,selected,applied,refresh,ownerOpen]);
-  const doExport=async(format:'csv'|'json')=>{setExporting(true);setError('');try{downloadReport(await intelligence.export(selected,applied),format);}catch(e){setError(errorMessage(e));}finally{setExporting(false);}};
+  const doExport=async(format:ReportFormat)=>{setExporting(true);setError('');try{downloadReport(await intelligence.export(selected,applied),format);}catch(e){setError(errorMessage(e));}finally{setExporting(false);}};
   const matches=keys.filter(d=>access?.available.includes(d)&&departments[d].toLowerCase().includes(query.trim().toLowerCase()));
   return <section className="nj-intel" aria-labelledby="intelligence-title">
     <header className="nj-intel-heading"><div><h2 id="intelligence-title"><BarChart3 size={24} aria-hidden="true"/> NightJar Intelligence</h2><p>Internal business analytics and governance</p></div>{access?.owner&&<button className="secondary-button" onClick={()=>setOwnerOpen(x=>!x)}>{ownerOpen?<><ArrowLeft size={18}/> Dashboards</>:<><ShieldCheck size={18}/> Owner Control Centre</>}</button>}</header>
-    {!access&&<div role={accessError?'alert':'status'} className="nj-intel-notice">{accessError||'Checking authorised access…'}{accessError&&<><p>Intelligence does not expose data without authorised MFA. If MFA has not been configured for your account, contact an owner or reconnect after setup.</p><button className="secondary-button" onClick={()=>setAccessVersion(x=>x+1)}>Retry access</button></>}</div>}
+    {!access&&<div role={accessError?'alert':'status'} className="nj-intel-notice">{accessError||'Checking authorised access…'}{accessError&&<><p>Intelligence does not expose data without authorised MFA. If MFA has not been configured for your account, contact an owner or reconnect after setup.</p><button className="secondary-button" onClick={()=>setAccessVersion(x=>x+1)}>Retry access</button><NightjarIntelligenceMfa/></>}</div>}
     {access&&ownerOpen&&access.owner?<OwnerControls onChange={()=>setAccessVersion(x=>x+1)}/>:access&&<div className="nj-intel-layout">
       <aside><label htmlFor="intelligence-search"><Search size={16}/> Find a department</label><input id="intelligence-search" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search departments"/>
         <nav aria-label="Intelligence departments">{matches.map(d=><button key={d} aria-pressed={selected===d} onClick={()=>setSelected(d)}>{departments[d]}</button>)}{!matches.length&&<p>No matching authorised departments.</p>}</nav>
@@ -105,9 +97,11 @@ export default function NightjarIntelligenceWorkspace(){
           {dashboard&&dashboard.department===selected&&<><div className="nj-intel-meta"><span>Generated {new Date(dashboard.generatedAt).toLocaleString('en-GB')}</span><span>Metric version {dashboard.version}</span><span>{dashboard.classification}</span></div>
             <p className="nj-intel-notice">{dashboard.coverage} Comparisons use complete UTC dates: {dashboard.period.previousStart} to {dashboard.period.previousEnd}. No statistical significance is inferred.</p>
             <div className="nj-intel-metrics">{dashboard.metrics.map(m=><MetricView key={m.id} metric={m}/>)}</div>
+            {!!dashboard.insights?.length&&<details><summary>Evidence-based analysis (deterministic)</summary>{dashboard.insights.map((i,index)=><article className="nj-intel-proposal" key={i.metricId+i.type+index}><strong>{i.headline}</strong><p>{i.detail}</p></article>)}</details>}
             <div className="nj-intel-notice"><h4>{dashboard.metrics.length?'Coverage limitations':'Data source not connected'}</h4><p>{dashboard.gap}</p></div>
-            {access.exportable.includes(selected)&&<div className="nj-intel-actions"><button className="secondary-button" disabled={exporting||busy} onClick={()=>void doExport('csv')}><Download size={16}/> CSV report</button><button className="secondary-button" disabled={exporting||busy} onClick={()=>void doExport('json')}><Download size={16}/> JSON report</button>{exporting&&<span role="status">Preparing audited internal report…</span>}</div>}
+            {access.exportable.includes(selected)&&<div className="nj-intel-actions"><button className="secondary-button" disabled={exporting||busy} onClick={()=>void doExport('csv')}><Download size={16}/> CSV report</button><button className="secondary-button" disabled={exporting||busy} onClick={()=>void doExport('json')}><Download size={16}/> JSON report</button><button className="secondary-button" disabled={exporting||busy} onClick={()=>void doExport('pdf')}><Download size={16}/> PDF report</button><button className="secondary-button" disabled={exporting||busy} onClick={()=>void doExport('xlsx')}><Download size={16}/> XLSX report</button>{exporting&&<span role="status">Preparing audited internal report…</span>}</div>}
           </>}
+          {access.owner&&<DepartmentOperations key={selected} department={selected}/>}
         </>:<p>No department is currently enabled for this account.</p>}
       </section>
     </div>}

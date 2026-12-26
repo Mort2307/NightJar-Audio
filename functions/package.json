@@ -18,7 +18,7 @@
     "test:creator-pool": "npm run build && node --test lib/creator-pool.test.js",
     "test:commitment-eligibility": "npm run build && node --test lib/commitment-eligibility.test.js",
     "test:profile-types": "npm run build && node --test lib/profile-types.test.js",
-    "test:systems": "npm run build && node --test lib/profile-types.test.js lib/commitment-eligibility.test.js lib/creator-pool.test.js lib/finance-settlement.test.js lib/finance-policy.test.js lib/finance-tax-estimate.test.js lib/intelligence/intelligence.test.js",
+    "test:systems": "npm run build && node --test lib/profile-types.test.js lib/commitment-eligibility.test.js lib/creator-pool.test.js lib/finance-settlement.test.js lib/finance-policy.test.js lib/finance-tax-estimate.test.js lib/intelligence/intelligence.test.js lib/intelligence/operations.test.js",
     "test:finance-settlement": "npm run build && node --test lib/finance-settlement.test.js",
     "test:didit-resubmission": "node --test lib/didit-resubmission-guards.test.js",
     "test:didit-webhook-signature": "npm run build && node --test lib/didit-webhook-security.test.js",
@@ -43,6 +43,10 @@
     "qs": "6.16.1",
     "@google-cloud/firestore": {
       "@google-cloud/firestore-api": "^0.7.0"
-    }
+    },
+    "faye-websocket": "0.12.0",
+    "websocket-driver": "0.8.3",
+    "fast-xml-parser": "5.12.2",
+    "semver": "7.8.6"
   }
 }

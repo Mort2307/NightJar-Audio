@@ -52,7 +52,7 @@ test('comparison uses zero-denominator unavailable rather than infinity',()=>{
  assert.deepEqual(compare(75,100),{absolute:-25,percent:-25});
 });
 test('registry contains only allowlisted sources, unique metric IDs and explicit scope',()=>{
- const allowed=new Set(['accounts','releases','subscriptions','securityAlerts','creatorSuggestions','nightjarTesterFeedback','intelligenceAudit','professionalApplications','listeningEvents','releaseReviews','financeRevenueSettlements','creatorPayoutPeriods','authenticationEvents','communityReports','emailCampaigns','nightjarTeamFeedback','adminAssistanceEvents','financePolicies']);
+ const allowed=new Set(['accounts','releases','subscriptions','securityAlerts','creatorSuggestions','nightjarTesterFeedback','intelligenceAudit','professionalApplications','listeningEvents','releaseReviews','financeRevenueSettlements','creatorPayoutPeriods','authenticationEvents','communityReports','emailCampaigns','nightjarTeamFeedback','adminAssistanceEvents','financePolicies','financeRevenueAdjustments','intelligenceReportArchive','intelligenceWorkItems']);
  assert.equal(Object.keys(departments).length,19);
  for(const key of Object.keys(departments)){
   assert.ok(isDepartment(key));
@@ -64,5 +64,5 @@ test('registry contains only allowlisted sources, unique metric IDs and explicit
  assert.equal(isDepartment('__proto__'),false);
  const telemetry=metricsFor('listener').find(m=>m.id==='telemetry');
  assert.match(telemetry!.description,/not qualified listens/);
- assert.equal(metricsFor('geography').length,0);
+ assert.ok(metricsFor('geography').every(m=>m.collection==='intelligenceWorkItems'));
 });

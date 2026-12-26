@@ -3,6 +3,12 @@ import {
   browserLocalPersistence,
   createUserWithEmailAndPassword,
   getAuth,
+  getMultiFactorResolver,
+  multiFactor,
+  TotpMultiFactorGenerator,
+  type MultiFactorError,
+  type MultiFactorResolver,
+  type TotpSecret,
   onAuthStateChanged,
   reauthenticateWithCredential,
   EmailAuthProvider,
@@ -50,7 +56,40 @@ const mapUser = (user: User): NightjarIdentity => ({
   emailVerified: user.emailVerified,
 });
 
+export type TotpChallenge = MultiFactorResolver;
 export const nightjarAuth = {
+  totpChallenge(error:unknown):TotpChallenge|null {
+    if(!error||typeof error!=='object'||!('code' in error)||error.code!=='auth/multi-factor-auth-required')return null;
+    const resolver=getMultiFactorResolver(firebaseAuth,error as MultiFactorError);
+    if(!resolver.hints.some(h=>h.factorId===TotpMultiFactorGenerator.FACTOR_ID))throw new Error('This account requires a second factor that this Nightjar version does not yet support. Contact an owner for recovery; no access is bypassed.');
+    return resolver;
+  },
+  async completeTotp(resolver:TotpChallenge,enrollmentId:string,code:string){
+    if(!/^\d{6}$/.test(code)||!resolver.hints.some(h=>h.uid===enrollmentId&&h.factorId===TotpMultiFactorGenerator.FACTOR_ID))throw new Error('Enter a valid six-digit authenticator code.');
+    const credential=await resolver.resolveSignIn(TotpMultiFactorGenerator.assertionForSignIn(enrollmentId,code));
+    await credential.user.getIdToken(true);
+    return mapUser(credential.user);
+  },
+  async startIntelligenceTotp(password:string):Promise<TotpSecret>{
+    const user=firebaseAuth.currentUser;
+    if(!user?.email||!user.emailVerified)throw new Error('Verified email sign-in required.');
+    if(multiFactor(user).enrolledFactors.length)throw new Error('An MFA method is already enrolled. Sign out and sign in using your authenticator, or contact an owner for recovery.');
+    await reauthenticateWithCredential(user,EmailAuthProvider.credential(user.email,password));
+    if(firebaseAuth.currentUser?.uid!==user.uid)throw new Error('Account changed during verification.');
+    return TotpMultiFactorGenerator.generateSecret(await multiFactor(user).getSession());
+  },
+  async finishIntelligenceTotp(secret:TotpSecret,code:string,expectedUid:string){
+    const user=firebaseAuth.currentUser;
+    if(!user||user.uid!==expectedUid||!user.emailVerified||multiFactor(user).enrolledFactors.length||!/^\d{6}$/.test(code))throw new Error('MFA enrollment is no longer valid. Start again.');
+    await multiFactor(user).enroll(TotpMultiFactorGenerator.assertionForEnrollment(secret,code),'NightJar authenticator');
+    await user.getIdToken(true);
+  },
+  async changePasswordAfterTotp(nextPassword:string,expectedUid:string){
+    const user=firebaseAuth.currentUser;
+    if(!user||user.uid!==expectedUid)throw new Error('Account changed during verification.');
+    // Firebase enforces recent authentication at updatePassword.
+    await updatePassword(user,nextPassword);
+  },
   observe(callback: (identity: NightjarIdentity | null) => void) {
     return onAuthStateChanged(firebaseAuth, (user) => callback(user ? mapUser(user) : null));
   },

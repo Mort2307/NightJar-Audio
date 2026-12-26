@@ -11,6 +11,7 @@ on:
 
 permissions:
   contents: read
+  pull-requests: read # Independently reviewed Intelligence provenance.
   actions: write # Dispatch the existing protected backend workflow for this one tagged release only.
 
 concurrency:
@@ -2113,6 +2114,34 @@ jobs:
           deploy_selected_batch 'getMyProfileTypeSettings,saveMyProfileTypeSettings,adminCreateCommitmentTemplate,adminCreateCommitmentPeriod,adminAssignCommitmentTemplate,getMyCommitments,submitCommitmentEvidence,adminReviewCommitmentTask,adminSetCommitmentException,getMyCommitmentEligibility,adminListCommitmentTemplates,adminListCommitmentPeriods,adminCloseCommitmentPeriod,adminCreateFinancePolicy,adminListFinancePolicies,adminRecordRevenueSettlement'
           deploy_selected_batch 'adminReconcileRevenueSettlement,adminListRevenueSettlements,adminRecordRevenueAdjustment,adminListRevenueAdjustments,adminPrepareCreatorPayoutPeriod,adminGetCreatorPayoutPeriod,adminApproveCreatorPayoutPeriod,adminRecordCreatorPayment,adminSetTaxEstimate,adminSetTaxReserve,adminSetConfirmedTaxLiability,adminRecordTaxPayment,adminGetTaxLedger,getMyCreatorCompensation,adminListCommitmentReviewQueue'
           echo "All 31 profile, commitment and compensation functions verified before Hosting."
+
+      # A distinct human review of the final PR head is verified before the
+      # selected, non-deleting Intelligence deployment. On manual recovery,
+      # repeat that gate and the scoped backend deploy before Hosting.
+      - name: Deploy independently reviewed Intelligence backend before Hosting
+        if: ${{ contains(github.event.head_commit.message, '[nightjar-intelligence-release]') || (github.event_name == 'workflow_dispatch' && hashFiles('docs/NIGHTJAR_INTELLIGENCE_FOLLOWUP.json') != '') }}
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          node scripts/intelligence-source-review-gate.mjs
+          START_TIME="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          gh api -X POST "repos/${GITHUB_REPOSITORY}/actions/workflows/firebase-backend-deploy.yml/dispatches" \
+            -f ref=main \
+            -f 'inputs[scope]=functions:selected' \
+            -f 'inputs[function_names]=nightjarIntelligence,scheduledNightjarIntelligenceReports' \
+            -f 'inputs[confirmation]=DEPLOY-NIGHTJAR'
+          RUN_ID=""
+          for attempt in $(seq 1 48); do
+            RUN_ID="$(gh api "repos/${GITHUB_REPOSITORY}/actions/workflows/firebase-backend-deploy.yml/runs?branch=main&event=workflow_dispatch&per_page=30" \
+              | jq -r --arg head "${GITHUB_SHA}" --arg start "${START_TIME}" '[.workflow_runs[] | select(.head_sha == $head and .created_at >= $start)] | sort_by(.created_at) | last | .id // empty')"
+            if [[ -n "$RUN_ID" ]]; then break; fi
+            sleep 10
+          done
+          [[ -n "$RUN_ID" ]] || { echo "::error::Intelligence backend deployment not observed; Hosting blocked."; exit 1; }
+          gh run watch "$RUN_ID" --repo "${GITHUB_REPOSITORY}" --exit-status --interval 15
+          echo "Intelligence backend verified before Hosting."
 
       - name: Deploy Hosting live
         id: deploy
