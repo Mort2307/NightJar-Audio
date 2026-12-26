@@ -60,3 +60,14 @@ Keep the existing Didit organization and invite the NightJar domain email as Adm
 - Added status filtering to the owner review register and frequency filtering to the scheduled report archive. Filters operate on the bounded result sets already returned by the server and preserve the server-side 50-item review and 100-report limits.
 - These UI-only changes are on code commit `74bb7fc3cb1f993d8e85d315c3078bc1b26eca4f`. Their final-head CI is required before they are considered validated.
 - This does not fill intentionally unconnected source domains (AI, experiments, geography, recovery, and several historical/attribution metrics). Their source definitions remain absent or explicitly described as not connected; no synthetic numbers have been introduced. They need live-schema verification and agreed privacy/retention rules before activation.
+
+
+## Archive release and source-semantics hardening (2026-12-26)
+
+- The report archive query now orders by `periodEnd` descending in Firestore before applying its bounded 101-document read; the previous client-side sort happened only after an unordered first page and could omit newer reports.
+- Added the matching additive composite index for `intelligenceReportArchive(department ASC, periodEnd DESC)`.
+- Added `scripts/intelligence-index-contracts.mjs` to the frontend contract validation chain. It verifies the composite-index shape and server query ordering/limit so these cannot silently drift apart.
+- Added backend regression tests that pin the financial data semantics (reconciled settlement-only net, signed adjustments by recording date, pence units) and listening semantics (raw event history is not qualified listening; release listenCount is lifetime snapshot only).
+- Hardened the production release sequence to require the exact independent review gate before Firestore index deployment as well as the two scoped Intelligence Functions. The Hosting release workflow now deploys the additive index first, then the two Functions, and only then publishes Hosting. No live deployment has occurred.
+- Added `docs/NIGHTJAR_INTELLIGENCE_FIREBASE_HANDOVER.md`, a read-only-first handover and acceptance runbook covering actual schemas, retention, privacy, MFA, emulator validation, cost controls, deployment order and rollback checks.
+- These changes are on the current feature branch after commit `f76d193d15173a5c1aeadca519eff3564b347ff2`. Their final-head GitHub validation is pending; the previous commit `f76d193` had only its backend release-candidate check confirmed before these follow-up commits.
