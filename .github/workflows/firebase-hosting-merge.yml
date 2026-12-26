@@ -2126,21 +2126,24 @@ jobs:
         run: |
           set -euo pipefail
           node scripts/intelligence-source-review-gate.mjs
-          START_TIME="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
-          gh api -X POST "repos/${GITHUB_REPOSITORY}/actions/workflows/firebase-backend-deploy.yml/dispatches" \
-            -f ref=main \
-            -f 'inputs[scope]=functions:selected' \
-            -f 'inputs[function_names]=nightjarIntelligence,scheduledNightjarIntelligenceReports' \
-            -f 'inputs[confirmation]=DEPLOY-NIGHTJAR'
-          RUN_ID=""
-          for attempt in $(seq 1 48); do
-            RUN_ID="$(gh api "repos/${GITHUB_REPOSITORY}/actions/workflows/firebase-backend-deploy.yml/runs?branch=main&event=workflow_dispatch&per_page=30" \
-              | jq -r --arg head "${GITHUB_SHA}" --arg start "${START_TIME}" '[.workflow_runs[] | select(.head_sha == $head and .created_at >= $start)] | sort_by(.created_at) | last | .id // empty')"
-            if [[ -n "$RUN_ID" ]]; then break; fi
-            sleep 10
-          done
-          [[ -n "$RUN_ID" ]] || { echo "::error::Intelligence backend deployment not observed; Hosting blocked."; exit 1; }
-          gh run watch "$RUN_ID" --repo "${GITHUB_REPOSITORY}" --exit-status --interval 15
+          dispatch_and_verify() {
+            local scope="$1" functions="${2:-}" start_time run_id
+            start_time="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+            local args=(-f ref=main -f "inputs[scope]=$scope" -f 'inputs[confirmation]=DEPLOY-NIGHTJAR')
+            if [[ -n "$functions" ]]; then args+=(-f "inputs[function_names]=$functions"); fi
+            gh api -X POST "repos/${GITHUB_REPOSITORY}/actions/workflows/firebase-backend-deploy.yml/dispatches" "${args[@]}"
+            run_id=""
+            for attempt in $(seq 1 48); do
+              run_id="$(gh api "repos/${GITHUB_REPOSITORY}/actions/workflows/firebase-backend-deploy.yml/runs?branch=main&event=workflow_dispatch&per_page=30" |
+                jq -r --arg head "${GITHUB_SHA}" --arg start "$start_time" '[.workflow_runs[] | select(.head_sha == $head and .created_at >= $start)] | sort_by(.created_at) | last | .id // empty')"
+              if [[ -n "$run_id" ]]; then break; fi
+              sleep 10
+            done
+            [[ -n "$run_id" ]] || { echo "::error::Backend deployment not observed; Hosting blocked."; return 1; }
+            gh run watch "$run_id" --repo "${GITHUB_REPOSITORY}" --exit-status --interval 15
+          }
+          dispatch_and_verify 'firestore:indexes'
+          dispatch_and_verify 'functions:selected' 'nightjarIntelligence,scheduledNightjarIntelligenceReports'
           echo "Intelligence backend verified before Hosting."
 
       - name: Deploy Hosting live
