@@ -23,14 +23,14 @@ const now=Date.now();
 const utcToday=Date.UTC(new Date(now).getUTCFullYear(),new Date(now).getUTCMonth(),new Date(now).getUTCDate());
 const day=(ms)=>new Date(ms).toISOString().slice(0,10);
 const createdUsers=[];
-const makeRequest=(user,data,withMfa=true,factor='totp')=>({
+const makeRequest=(user,data,withMfa=true,factor='totp',authAgeSeconds=0)=>({
   auth:{uid:user.uid,token:{
-    email:user.email,email_verified:true,auth_time:Math.floor(Date.now()/1000),
+    email:user.email,email_verified:true,auth_time:Math.floor(Date.now()/1000)-authAgeSeconds,
     firebase:withMfa?{sign_in_second_factor:factor}:{},
   }},
   data,
 });
-const call=(user,data,withMfa=true,factor='totp')=>intelligenceRequest(makeRequest(user,data,withMfa,factor));
+const call=(user,data,withMfa=true,factor='totp',authAgeSeconds=0)=>intelligenceRequest(makeRequest(user,data,withMfa,factor,authAgeSeconds));
 const reason='Synthetic emulator acceptance evidence for controlled owner review.';
 const mustDeny=async(promise,label,code='permission-denied')=>{
   await assert.rejects(promise,error=>error?.code===code,label+' must be denied');
@@ -58,6 +58,21 @@ try{
   await mustDeny(call(ownerA,{action:'access'},false),'Owner request without MFA','failed-precondition');
   await mustDeny(call(ownerA,{action:'access'},true,'phone'),'Owner request with a non-TOTP second factor','failed-precondition');
   await mustDeny(call(ownerA,{action:'access'},true,'webauthn'),'Owner request with a passkey/WebAuthn second-factor claim','failed-precondition');
+
+  await auth.updateUser(ownerA.uid,{disabled:true});
+  await mustDeny(call(ownerA,{action:'access'}),'Disabled owner account');
+  await auth.updateUser(ownerA.uid,{disabled:false});
+
+  await db.collection('accounts').doc(ownerA.uid).update({status:'suspended'});
+  await mustDeny(call(ownerA,{action:'access'}),'Suspended owner account');
+  await db.collection('accounts').doc(ownerA.uid).update({status:'active'});
+
+  await auth.updateUser(operations.uid,{emailVerified:false});
+  await mustDeny(call(operations,{action:'access'}),'Unverified operational account');
+  await auth.updateUser(operations.uid,{emailVerified:true});
+
+  await auth.revokeRefreshTokens(ownerA.uid);
+  await mustDeny(call(ownerA,{action:'access'},true,'totp',3600),'Revoked owner sign-in token');
   await mustDeny(call(operations,{action:'access'}),'Un-granted operational administrator');
 
   const period={start:day(utcToday-8*DAY),end:day(utcToday-DAY)};
@@ -120,7 +135,7 @@ try{
   assert.ok(audit.size>=5,'Owner actions and access must be audited.');
   const limitedGrant=await db.collection('intelligenceGrants').doc(operations.uid).get();
   assert.equal(limitedGrant.data()?.active,true);
-  console.log('PASS: Intelligence Auth/Firestore emulator acceptance (TOTP-only MFA gate, non-TOTP denial, 19 departments, source dashboard, two-owner schedules/workflows/grants/emergency restore, export separation, archive and audit).');
+  console.log('PASS: Intelligence Auth/Firestore emulator acceptance (TOTP-only MFA gate, non-TOTP denial, disabled/unverified/suspended/revoked-account denial, 19 departments, source dashboard, two-owner schedules/workflows/grants/emergency restore, export separation, archive and audit).');
 }finally{
   await Promise.allSettled(createdUsers.map(uid=>auth.deleteUser(uid)));
   await db.terminate();
