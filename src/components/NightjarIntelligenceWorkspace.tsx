@@ -15,7 +15,7 @@ const errorMessage=(error:unknown)=>error instanceof Error?error.message:'Could 
 function MetricView({metric}:{metric:Metric}){
   const max=Math.max(1,...metric.series.map(p=>p.value));
   return <article className="nj-intel-metric">
-    <div className="nj-intel-metric-top"><h4>{metric.label}</h4><small>{metric.kind==='snapshot'?'Current snapshot':'Selected period'}</small><small>Source collection: <code>{metric.source}</code></small><small>{metric.state==='available'?'Source query available':'Source query unavailable'}</small></div>
+    <div className="nj-intel-metric-top"><h4>{metric.label}</h4><small>{metric.kind==='snapshot'?'Current snapshot':'Selected period'}</small><small>Source collection: <code>{metric.source}</code></small><small>{metric.state==='available'?'Query completed':'Query unavailable'}</small></div>
     <strong className="nj-intel-value">{number(metric.current,metric.unit)}</strong>
     {metric.state==='unavailable'?<p role="status">Source unavailable ({metric.reason??'unknown'}). No zero has been assumed.</p>:metric.previous!==null&&<p>
       Previous: {number(metric.previous,metric.unit)} · Change: {number(metric.absolute,metric.unit)}{metric.percent==null?' · Relative change unavailable':(' · '+new Intl.NumberFormat('en-GB',{maximumFractionDigits:1,signDisplay:'always'}).format(metric.percent)+'%')}
