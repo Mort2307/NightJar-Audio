@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {analyseMetrics,type EvidenceMetric} from './insights';
-import {reportPeriod,parseSchedule,archiveId} from './report-schedule';
+import {reportPeriod,parseSchedule,archiveId,reportCoverageState} from './report-schedule';
 import {parseWorkItem,nextWorkState,workflowTypes} from './workflow';
 import {departments} from './metrics';
 test('review register covers every agreed department and shared service',()=>{
@@ -30,6 +30,12 @@ test('complete UTC calendar reporting periods including leap year',()=>{
  assert.deepEqual([annual.start,annual.end,annual.days],['2024-01-01','2024-12-31',366]);
  assert.equal(reportPeriod('monthly',Date.UTC(2024,2,1)).days,29);
  assert.ok(daily.next>now);
+});
+test('report coverage reflects known gaps as well as unavailable metric queries',()=>{
+ assert.equal(reportCoverageState([],''),'no_source');
+ assert.equal(reportCoverageState(['available'],'historical coverage not verified'),'partial');
+ assert.equal(reportCoverageState(['unavailable'],' '),'partial');
+ assert.equal(reportCoverageState(['available','available'],' '),'available');
 });
 test('schedule is confined to approved department and fixed frequency',()=>{
  assert.deepEqual(parseSchedule({department:'finance',frequency:'monthly',enabled:true}),{department:'finance',frequency:'monthly',enabled:true});
