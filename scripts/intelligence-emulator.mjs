@@ -121,6 +121,10 @@ try{
   assert.equal(opsDashboard.department,'command');
   await call(operations,{action:'export',department:'command',period});
   await mustDeny(call(operations,{action:'export',department:'creator',period}),'Export outside the grant');
+  // Four successful/permission-checked calls above plus eight more reach the
+  // per-UID ceiling; the next request must fail closed.
+  for(let i=0;i<8;i++)await call(operations,{action:'access'});
+  await mustDeny(call(operations,{action:'access'}),'Per-user Intelligence rate limit','resource-exhausted');
 
   // Emergency disabling affects one department and can only be restored by the other owner.
   const emergencyRequest='emergency-'+suffix;
@@ -135,7 +139,7 @@ try{
   assert.ok(audit.size>=5,'Owner actions and access must be audited.');
   const limitedGrant=await db.collection('intelligenceGrants').doc(operations.uid).get();
   assert.equal(limitedGrant.data()?.active,true);
-  console.log('PASS: Intelligence Auth/Firestore emulator acceptance (TOTP-only MFA gate, non-TOTP denial, disabled/unverified/suspended/revoked-account denial, 19 departments, source dashboard, two-owner schedules/workflows/grants/emergency restore, export separation, archive and audit).');
+  console.log('PASS: Intelligence Auth/Firestore emulator acceptance (TOTP-only MFA gate, non-TOTP denial, disabled/unverified/suspended/revoked-account denial, 19 departments, source dashboard, two-owner schedules/workflows/grants/emergency restore, export separation, rate limiting, archive and audit).');
 }finally{
   await Promise.allSettled(createdUsers.map(uid=>auth.deleteUser(uid)));
   await db.terminate();
