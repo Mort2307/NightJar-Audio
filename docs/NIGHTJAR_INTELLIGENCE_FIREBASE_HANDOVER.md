@@ -51,7 +51,7 @@ Use the two existing owner accounts only. With Firebase TOTP MFA enabled:
 
 1. Enrol each owner with the in-app authenticator flow; confirm password reauthentication, TOTP verification and refreshed ID token.
 2. Sign out and sign back in using password plus TOTP. Confirm owner dashboard and Owner Control Centre access.
-3. Verify a passkey-only session cannot enter Intelligence without the required second factor.
+3. Verify the server accepts only a Firebase TOTP second-factor claim. Phone-only, WebAuthn/passkey-only and sessions with no second factor must be denied. Verify a passkey-only session cannot enter Intelligence without TOTP.
 4. Verify unverified, disabled, suspended, revoked-token, non-owner and expired-grant accounts are denied.
 5. Verify the existing operational administrator can only see specifically dual-owner-approved, unexpired Intelligence grants, and cannot gain owner controls or broader legacy admin roles.
 6. Verify view and export permissions separately; confirm all owner changes require recent MFA and the other owner.
@@ -94,4 +94,4 @@ Do not call the build complete until all applicable items below have evidence:
 - [ ] Archive ordering, scheduled reports, exports, audit and recovery checks pass.
 - [ ] Monitoring, cost limits, retention and rollback recorded.
 
-**Current status:** offline code candidate with dedicated synthetic Auth/Firestore Intelligence emulator acceptance passed in PR preflight on code head `534de5472da68ae7a1321d3edbdb954e7c7713bd`. No live Firebase inspection, real owner TOTP enrolment/sign-in, production index creation, deployment or production data reconciliation has been claimed.
+**Current status:** offline code candidate. The dedicated synthetic Auth/Firestore Intelligence emulator acceptance passed in PR preflight on code head `534de5472da68ae7a1321d3edbdb954e7c7713bd`. TOTP-only authorization has since been hardened and the emulator coverage extended to reject phone and WebAuthn claims; final-head CI for those follow-up changes is required. No live Firebase inspection, real owner TOTP enrolment/sign-in, production index creation, deployment or production data reconciliation has been claimed.
