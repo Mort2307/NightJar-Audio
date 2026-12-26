@@ -65,7 +65,7 @@ const defs: Record<Department, Metric[]> = {
   growth:[suggestions,registrations,published],
   administration:[audit,m('assistance','Admin assistance events','adminAssistanceEvents','Recorded assistance events; not an administrator performance score.',period())],
   compliance:[m('reconciled','Reconciled settlement records','financeRevenueSettlements','Current records marked reconciled; not certification of legal compliance.',{filter:status('reconciled')}),m('policies','Finance policy versions','financePolicies','Stored effective-dated policy records.'),audit],
-  quality:[m('archiveCoverage','Reports with unavailable metric sources','intelligenceReportArchive','Archived reports with partial or no source coverage; not a complete data quality audit.',{filter:{field:'coverageState',op:'in',value:['partial','no_source']}})],recovery:[],
+  quality:[m('archiveCoverage','Reports with partial or unavailable source coverage','intelligenceReportArchive','Archived reports with known department gaps or unavailable metric queries; not a complete data quality audit.',{filter:{field:'coverageState',op:'in',value:['partial','no_source']}})],recovery:[],
 };
 export const metricsFor = (department: Department): readonly Metric[] => [
  ...defs[department],
