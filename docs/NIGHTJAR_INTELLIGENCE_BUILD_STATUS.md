@@ -1,6 +1,6 @@
 # NightJar Intelligence — integration candidate, 2026-12-26
 
-**Status: advancing integration candidate; not yet a full release.** Code head `ed1e869bb6fe17c3e90e984bfe79494ea3ee8c28` passed the GitHub modular validation, full Nightjar validation, PR preflight, backend release-plan and secret-history scan workflows on 2026-12-26. The full validation and preflight workflows include the backend `test:systems` suite (54 tests, including the five advanced-analysis tests); both passed. PR preflight also passed isolated verified-credit Firestore/Auth emulator checks. The no-deploy Hosting build is still being observed separately. These checks do not constitute a live Firebase deployment or Intelligence-specific emulator acceptance. The target is the existing NightJar app and Firebase project, not a separate testing copy. PR #380 must remain unmerged until missing functionality, independent review, live infrastructure and acceptance are addressed.
+**Status: advancing integration candidate; not yet a full release.** Code head `ed1e869bb6fe17c3e90e984bfe79494ea3ee8c28` passed the GitHub modular validation, full Nightjar validation, PR preflight, backend release-plan and secret-history scan workflows on 2026-12-26. The full validation and preflight workflows include the backend `test:systems` suite (54 tests, including the five advanced-analysis tests); both passed. PR preflight also passed isolated verified-credit Firestore/Auth emulator checks. The no-deploy Hosting build also passed for that code head; no production deployment occurred. These checks do not constitute a live Firebase deployment or Intelligence-specific emulator acceptance. The target is the existing NightJar app and Firebase project, not a separate testing copy. PR #380 must remain unmerged until missing functionality, independent review, live infrastructure and acceptance are addressed.
 
 ## Implemented in the candidate
 
@@ -52,3 +52,11 @@ Keep the existing Didit organization and invite the NightJar domain email as Adm
 - `NightJar secret history scan` — success.
 - Results above are tied to PR #380 code head `ed1e869bb6fe17c3e90e984bfe79494ea3ee8c28`. Any subsequent commit requires its own checks before it can be treated as validated.
 - The Intelligence snapshot-count query now applies the same `LIMIT + 1` ceiling as sum and period queries, returning a source-unavailable result rather than aggregating an unbounded collection.
+
+
+## Workspace usability pass (2026-12-26)
+
+- Added client-side metric search across each authorised department dashboard, with a visible result count and a no-match state. This filters the already-authorised response only; it does not widen data access or trigger extra reads.
+- Added status filtering to the owner review register and frequency filtering to the scheduled report archive. Filters operate on the bounded result sets already returned by the server and preserve the server-side 50-item review and 100-report limits.
+- These UI-only changes are on code commit `74bb7fc3cb1f993d8e85d315c3078bc1b26eca4f`. Their final-head CI is required before they are considered validated.
+- This does not fill intentionally unconnected source domains (AI, experiments, geography, recovery, and several historical/attribution metrics). Their source definitions remain absent or explicitly described as not connected; no synthetic numbers have been introduced. They need live-schema verification and agreed privacy/retention rules before activation.
