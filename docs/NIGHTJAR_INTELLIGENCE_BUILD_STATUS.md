@@ -47,7 +47,7 @@ Keep the existing Didit organization and invite the NightJar domain email as Adm
 - `Nightjar validation` — success; includes app validation, Functions typecheck, full systems test suite, release-scope tests and backend audit guard where applicable.
 - `NightJar PR preflight` — success; includes frontend contracts/build, Functions typecheck/build, entitlement and Didit guard suites, full systems suite, audit guard and isolated verified-credit Firestore/Auth emulator security checks. These emulator checks are not Intelligence-specific production-schema acceptance.
 - `Nightjar modular validation` — success; frontend build and Functions typecheck.
-- `Nightjar PR build (no deployment)` — build-only workflow; result was still in progress at the time this status was updated.
+- `Nightjar PR build (no deployment)` — subsequently completed successfully on the same code head; no production deployment.
 - `Nightjar backend release candidates` — success; advisory/planning only, no deploy.
 - `NightJar secret history scan` — success.
 - Results above are tied to PR #380 code head `ed1e869bb6fe17c3e90e984bfe79494ea3ee8c28`. Any subsequent commit requires its own checks before it can be treated as validated.
