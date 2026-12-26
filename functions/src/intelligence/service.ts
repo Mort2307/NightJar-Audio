@@ -143,10 +143,10 @@ export async function intelligenceRequest(request:CallableRequest){
     if(!isDepartment(input.department)||!available.includes(input.department))throw permissionError();
     // Only bounded metadata is fetched for list views.
     const [reports,schedules]=await Promise.all([
-      db.collection('intelligenceReportArchive').where('department','==',input.department).select('frequency','periodEnd','generatedAt','state').limit(101).get(),
+      db.collection('intelligenceReportArchive').where('department','==',input.department).orderBy('periodEnd','desc').select('frequency','periodEnd','generatedAt','state').limit(101).get(),
       db.collection('intelligenceReportSchedules').where('department','==',input.department).limit(5).get(),
     ]);
-    const entries=reports.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>String((b as DocumentData).periodEnd).localeCompare(String((a as DocumentData).periodEnd)));
+    const entries=reports.docs.map(d=>({id:d.id,...d.data()}));
     await log(identity,'reportArchive',{department:input.department});
     return {reports:entries.slice(0,100),limited:reports.size>100,schedules:schedules.docs.map(d=>{const s=d.data();return {id:d.id,frequency:s.frequency,enabled:s.enabled,nextRunAtMs:s.nextRunAtMs??null,lastRunAtMs:s.lastRunAtMs??null,lastError:s.lastError??null};})};
   }
