@@ -171,3 +171,20 @@ The final validated candidate includes the newest-first report archive and owner
 
 - Extended the isolated Intelligence emulator acceptance to exercise the per-UID Firestore-backed request throttle. It performs the permitted request budget and asserts the next request is rejected with `resource-exhausted`.
 - The static source contract now requires this scenario. The current expanded identity and rate-limit suite must pass on its final candidate before being marked complete.
+
+
+## Final expanded security candidate — 2026-12-26
+
+Final code head `be474b8de9b0c692c2c44ec8ed94c1b3b046626d` passed all seven GitHub workflows:
+
+- `Nightjar validation` — success.
+- `NightJar PR preflight` — success, including the dedicated Intelligence emulator test.
+- `Nightjar modular validation` — success.
+- `Nightjar build` — success.
+- `Nightjar PR build (no deployment)` — success; no deployment.
+- `Nightjar backend release candidates` — success.
+- `NightJar secret history scan` — success.
+
+The successful emulator log for this head explicitly confirms TOTP-only MFA, rejection of non-TOTP factors, denial of disabled/unverified/suspended/revoked accounts, access to the 19-department catalogue, dashboard queries, two-owner schedule and review workflows, grant/view/export separation, emergency restore, per-user request throttling, report archive retrieval and audit writes. It uses the disposable `demo-nightjar-credit-ci` Auth/Firestore emulators and synthetic records only.
+
+No production Firebase resources were inspected or changed. Live schema/retention, real owner TOTP enrollment, production composite indexes, production callable runtime, real data reconciliation, independent final-head human approval and production deployment remain release gates.
