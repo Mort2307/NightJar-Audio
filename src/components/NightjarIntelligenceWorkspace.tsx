@@ -22,7 +22,8 @@ function MetricView({metric}:{metric:Metric}){
     </p>}
     <p>{metric.description}</p>
     {metric.series.length>0&&<details><summary>Daily trend and values</summary>
-      {metric.series.some(p=>p.value<0)&&<small className="nj-intel-chart-legend">Negative values use a contrasting bar colour; exact signed amounts are listed below.</small>}\n      <div className="nj-intel-chart" aria-hidden="true">{metric.series.map(p=><div key={p.date} className={p.value<0?'is-negative':undefined} title={p.date+': '+number(p.value,metric.unit)} style={{height:(Math.abs(p.value)/max*100)+'%'}}/>)}</div>
+      {metric.series.some(p=>p.value<0)&&<small className="nj-intel-chart-legend">Negative values use a contrasting bar colour; exact signed amounts are listed below.</small>}
+      <div className="nj-intel-chart" aria-hidden="true">{metric.series.map(p=><div key={p.date} className={p.value<0?'is-negative':undefined} title={p.date+': '+number(p.value,metric.unit)} style={{height:(Math.abs(p.value)/max*100)+'%'}}/>)}</div>
       <div className="nj-intel-scroll"><table><thead><tr><th>Date (UTC)</th><th>Value</th></tr></thead><tbody>{metric.series.map(p=><tr key={p.date}><td>{p.date}</td><td>{number(p.value,metric.unit)}</td></tr>)}</tbody></table></div>
     </details>}
   </article>;
