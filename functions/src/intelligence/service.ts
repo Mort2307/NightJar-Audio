@@ -143,7 +143,7 @@ export async function intelligenceRequest(request:CallableRequest){
     if(!isDepartment(input.department)||!available.includes(input.department))throw permissionError();
     // Only bounded metadata is fetched for list views.
     const [reports,schedules]=await Promise.all([
-      db.collection('intelligenceReportArchive').where('department','==',input.department).orderBy('periodEnd','desc').select('frequency','periodEnd','generatedAt','state').limit(101).get(),
+      db.collection('intelligenceReportArchive').where('department','==',input.department).orderBy('periodEnd','desc').select('frequency','periodEnd','generatedAt','state','coverageState').limit(101).get(),
       db.collection('intelligenceReportSchedules').where('department','==',input.department).limit(5).get(),
     ]);
     const entries=reports.docs.map(d=>({id:d.id,...d.data()}));
