@@ -23,14 +23,14 @@ const now=Date.now();
 const utcToday=Date.UTC(new Date(now).getUTCFullYear(),new Date(now).getUTCMonth(),new Date(now).getUTCDate());
 const day=(ms)=>new Date(ms).toISOString().slice(0,10);
 const createdUsers=[];
-const makeRequest=(user,data,withMfa=true)=>({
+const makeRequest=(user,data,withMfa=true,factor='totp')=>({
   auth:{uid:user.uid,token:{
     email:user.email,email_verified:true,auth_time:Math.floor(Date.now()/1000),
-    firebase:withMfa?{sign_in_second_factor:'totp'}:{},
+    firebase:withMfa?{sign_in_second_factor:factor}:{},
   }},
   data,
 });
-const call=(user,data,withMfa=true)=>intelligenceRequest(makeRequest(user,data,withMfa));
+const call=(user,data,withMfa=true,factor='totp')=>intelligenceRequest(makeRequest(user,data,withMfa,factor));
 const reason='Synthetic emulator acceptance evidence for controlled owner review.';
 const mustDeny=async(promise,label,code='permission-denied')=>{
   await assert.rejects(promise,error=>error?.code===code,label+' must be denied');
@@ -56,6 +56,8 @@ try{
   assert.equal(access.owner,true);
   assert.equal(access.available.length,19,'Owner receives the full 19-department catalogue before feature flags.');
   await mustDeny(call(ownerA,{action:'access'},false),'Owner request without MFA','failed-precondition');
+  await mustDeny(call(ownerA,{action:'access'},true,'phone'),'Owner request with a non-TOTP second factor','failed-precondition');
+  await mustDeny(call(ownerA,{action:'access'},true,'webauthn'),'Owner request with a passkey/WebAuthn second-factor claim','failed-precondition');
   await mustDeny(call(operations,{action:'access'}),'Un-granted operational administrator');
 
   const period={start:day(utcToday-8*DAY),end:day(utcToday-DAY)};
