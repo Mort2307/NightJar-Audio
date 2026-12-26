@@ -58,6 +58,8 @@ const emulator=readFileSync('scripts/intelligence-emulator.mjs','utf8');
 assert.match(emulator,/demo-nightjar-credit-ci/);
 assert.match(emulator,/runIntelligenceReports/);
 assert.match(emulator,/Two-owner report schedule approval/);
+assert.match(emulator,/non-TOTP second factor/);
+assert.match(emulator,/passkey\/WebAuthn second-factor claim/);
 const preflight=readFileSync('.github/workflows/nightjar-pr-preflight.yml','utf8');
 assert.match(preflight,/node scripts\/intelligence-emulator\.mjs/);
 
