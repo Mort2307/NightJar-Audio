@@ -88,7 +88,7 @@ Keep the existing Didit organization and invite the NightJar domain email as Adm
 - Added `scripts/intelligence-emulator.mjs`, which calls the real compiled Intelligence service against only the Auth and Firestore emulators in the throwaway `demo-nightjar-credit-ci` project.
 - The acceptance path creates synthetic owner and operational-admin identities and fixtures, then checks the 19-department owner catalogue, MFA denial, no-grant denial, dashboard source queries, dual-owner schedule approval, actual scheduled report generation, archive retrieval, independent review of work items, scoped view/export grants, emergency department restore and audit writes.
 - Added it to the existing read-only PR preflight emulator job after the verified-credit emulator tests. The script refuses to run without both emulator host variables and the expected demo project. It deletes its created Auth users and terminates its Firestore connection; emulator data is discarded with the job.
-- This exercises the Intelligence backend service against emulated Auth/Firestore, not the deployed Cloud Functions runtime, production indexes, real owner sessions or live data. Its first GitHub preflight run is still required before the test can be considered passed.
+- This exercises the Intelligence backend service against emulated Auth/Firestore, not the deployed Cloud Functions runtime, production indexes, real owner sessions or live data. It passed in `NightJar PR preflight` on code head `534de5472da68ae7a1321d3edbdb954e7c7713bd`; the later TOTP-only hardening and expanded non-TOTP-factor emulator cases require final-head CI.
 
 
 ## Final verified candidate checks (2026-12-26)
@@ -104,3 +104,11 @@ Code head `534de5472da68ae7a1321d3edbdb954e7c7713bd` passed all seven GitHub wor
 - `NightJar secret history scan` — success.
 
 These results apply to the code head stated above. No Firebase production resource was inspected or changed by these CI runs. A subsequent documentation-only commit requires its own final-head CI before the branch can be called fully validated.
+
+
+## TOTP-specific authorization hardening (2026-12-26)
+
+- Intelligence server authorization now requires the Firebase ID token's `firebase.sign_in_second_factor` to equal `totp`. An arbitrary second-factor string is no longer accepted; phone and WebAuthn/passkey factor claims are explicitly rejected.
+- Added unit regression tests for phone and WebAuthn factor claims and extended the dedicated emulator acceptance to assert denial for both, as well as for no second factor.
+- This aligns the backend with the existing NightJar authenticator enrollment and TOTP challenge flow. A real owner must still enrol/sign in with TOTP in the connected Firebase project; the emulator tests supply synthetic token claims and do not prove real enrollment.
+- TOTP hardening commits: `92acc51413571a61e1527303bac73f858f7bb9d6`, `0e7b12ce8ccd44456b159a42440d4b4a20e88659`, `f8227d414475bbb60a7e0b29b682125417cd5cf8`, followed by emulator coverage `ac12daa237da66a6cf7b4caf958e83f39b7450be` and regression contract `77804cabd480efcc315dc686eaecb2c9c008db1c`.
