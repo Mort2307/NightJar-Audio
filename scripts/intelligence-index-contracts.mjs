@@ -12,6 +12,16 @@ const matches=indexes.indexes.filter(index=>
 );
 assert.equal(matches.length,1,'Newest-first Intelligence archive query must have exactly one matching composite index.');
 
+const workIndexes=indexes.indexes.filter(index=>
+  index.collectionGroup==='intelligenceWorkItems'&&
+  index.queryScope==='COLLECTION'&&
+  JSON.stringify(index.fields)===JSON.stringify([
+    {fieldPath:'department',order:'ASCENDING'},
+    {fieldPath:'createdAt',order:'DESCENDING'},
+  ])
+);
+assert.equal(workIndexes.length,1,'Newest-first Intelligence review register must have exactly one matching composite index.');
+
 const service=readFileSync('functions/src/intelligence/service.ts','utf8');
 const start=service.indexOf("db.collection('intelligenceReportArchive').where('department','==',input.department)");
 assert.notEqual(start,-1,'Intelligence report archive query must remain department-scoped.');
@@ -23,6 +33,15 @@ const limit=query.indexOf('.limit(101)');
 assert.ok(where>=0&&order>where&&select>order&&limit>select,
   'Archive query must sort newest first before selecting bounded metadata (101 rows).');
 
+const workflowSource=readFileSync('functions/src/intelligence/workflow.ts','utf8');
+const workStart=workflowSource.indexOf("getFirestore().collection('intelligenceWorkItems').where('department','==',department)");
+assert.notEqual(workStart,-1,'Intelligence review register query must remain department-scoped.');
+const workQuery=workflowSource.slice(workStart,workStart+220);
+const workWhere=workQuery.indexOf(".where('department','==',department)");
+const workOrder=workQuery.indexOf(".orderBy('createdAt','desc')");
+const workLimit=workQuery.indexOf('.limit(51)');
+assert.ok(workWhere>=0&&workOrder>workWhere&&workLimit>workOrder,
+  'Review register query must order newest-first before applying its bounded read.');
 
 const accessSource=readFileSync('functions/src/intelligence/access.ts','utf8');
 assert.match(accessSource,/sign_in_second_factor !== 'totp'/);
@@ -46,7 +65,8 @@ assert.match(handover,/Auth and authorization acceptance/);
 assert.match(handover,/Acceptance sign-off/);
 
 const backendWorkflow=readFileSync('.github/workflows/firebase-backend-deploy.yml','utf8');
-assert.match(backendWorkflow,/Wait for Intelligence archive composite index to become READY/);
+assert.match(backendWorkflow,/Wait for Intelligence composite indexes to become READY/);
+assert.match(backendWorkflow,/intelligenceWorkItems/);
 assert.match(backendWorkflow,/\.state == "READY"/);
 const hostingWorkflow=readFileSync('.github/workflows/firebase-hosting-merge.yml','utf8');
 const indexDeploy=hostingWorkflow.indexOf("dispatch_and_verify 'firestore:indexes'");
@@ -63,4 +83,4 @@ assert.match(emulator,/passkey\/WebAuthn second-factor claim/);
 const preflight=readFileSync('.github/workflows/nightjar-pr-preflight.yml','utf8');
 assert.match(preflight,/node scripts\/intelligence-emulator\.mjs/);
 
-console.log('Intelligence archive, analytics semantics, source transparency, emulator acceptance, release sequencing and handover contracts passed.');
+console.log('Intelligence archive/work-index, analytics semantics, source transparency, emulator acceptance, release sequencing and handover contracts passed.');
