@@ -56,6 +56,7 @@ const workspace=readFileSync('src/components/NightjarIntelligenceWorkspace.tsx',
 assert.match(workspace,/Source collection:/);
 assert.match(workspace,/Query unavailable/);
 assert.match(workspace,/Query completed/);
+assert.match(workspace,/authenticator \(TOTP\)/);
 assert.match(workspace,/dashboard\.coverage/);
 const serviceCoverage=readFileSync('functions/src/intelligence/service.ts','utf8');
 assert.match(serviceCoverage,/historical coverage and retention have not been verified against live Firebase/);
