@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { departments, isDepartment, metricsFor, periodBounds, compare, DAY } from './metrics';
-import { identityFrom, ownerEmails, requireOwner, grantAllows, normalisePermissions } from './access';
+import { identityFrom, ownerEmails, requireOwner, grantAllows, canExportArchivedReport, normalisePermissions } from './access';
 
 const now = Date.UTC(2026,11,26,12);
 const auth=(email:string,extra:Record<string,unknown>={})=>({auth:{uid:'test-owner',token:{email,email_verified:true,auth_time:now/1000,firebase:{sign_in_second_factor:'totp'},...extra}}});
@@ -34,6 +34,16 @@ test('grants expire and export permission is distinct',()=>{
  assert.equal(grantAllows({...grant,active:false},'content','view'),false);
  assert.equal(grantAllows({...grant,expiresAtMs:1},'content','view'),false);
  assert.equal(grantAllows({...grant,permissions:{finance:['export']}},'finance','export'),false);
+});
+test('archived report retrieval requires export permission for delegated accounts',()=>{
+ const owner={uid:'owner',email:ownerEmails[0],owner:true};
+ const delegated={uid:'ops',email:'nightjar.audio.app@gmail.com',owner:false};
+ const viewOnly={active:true,expiresAtMs:Date.now()+100_000,permissions:{command:['view']}};
+ const viewAndExport={active:true,expiresAtMs:Date.now()+100_000,permissions:{command:['view','export']}};
+ assert.equal(canExportArchivedReport(owner,null,'command'),true);
+ assert.equal(canExportArchivedReport(delegated,viewOnly,'command'),false);
+ assert.equal(canExportArchivedReport(delegated,viewAndExport,'command'),true);
+ assert.equal(canExportArchivedReport(delegated,{...viewAndExport,expiresAtMs:1},'command'),false);
 });
 test('permission input cannot introduce arbitrary actions or departments',()=>{
  assert.deepEqual(normalisePermissions({creator:['view','view','export']}),{creator:['view','export']});
