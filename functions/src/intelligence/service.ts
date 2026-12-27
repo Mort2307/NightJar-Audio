@@ -204,7 +204,7 @@ export async function intelligenceRequest(request:CallableRequest){
       const data=current.data()??{},revision=Number(data.revision??0)+1;
       if(flagDisabled(data,department))throw new HttpsError('failed-precondition','The department is already disabled.');
       tx.set(configRef,{disabled:{...(data.disabled??{}),[department]:true},revision,updatedAt:FieldValue.serverTimestamp()},{merge:true});
-      tx.create(ref,{kind:'emergency',department,disabled:true,reason,proposer:identity.uid,proposerEmail:identity.email,status:'emergency_pending_review',baseRevision:revision,reviewDueAtMs:Date.now()+DAY,createdAt:FieldValue.serverTimestamp()});
+      tx.create(ref,{kind:'emergency',department,disabled:true,reason,proposer:identity.uid,proposerEmail:identity.email,status:'emergency_pending_review',baseRevision:revision,createdAt:FieldValue.serverTimestamp()});
       tx.create(db.collection('intelligenceAudit').doc(),{actorUid:identity.uid,action:'emergencyDisable',department,proposalId:ref.id,createdAt:FieldValue.serverTimestamp()});
     });
     return {saved:true};
