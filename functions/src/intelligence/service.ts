@@ -5,7 +5,7 @@ import { departments, isDepartment, metricsFor, gaps, periodBounds, compare, VER
 import { analyseMetrics } from './insights';
 import { createWorkItem, listWorkItems, transitionWorkItem, workflowTypes } from './workflow';
 import { archiveId, isFrequency, parseSchedule, reportPeriod, reportCoverageState, scheduleId } from './report-schedule';
-import { identityFrom, requireOwner, grantAllows, normalisePermissions, ownerEmails, type Identity } from './access';
+import { identityFrom, requireOwner, grantAllows, canExportArchivedReport, normalisePermissions, ownerEmails, type Identity } from './access';
 const LIMIT = 2000;
 const names = Object.keys(departments) as Department[];
 const date = (ms:number)=>new Date(ms).toISOString().slice(0,10);
@@ -151,7 +151,7 @@ export async function intelligenceRequest(request:CallableRequest){
     return {reports:entries.slice(0,100),limited:reports.size>100,schedules:schedules.docs.map(d=>{const s=d.data();return {id:d.id,frequency:s.frequency,enabled:s.enabled,nextRunAtMs:s.nextRunAtMs??null,lastRunAtMs:s.lastRunAtMs??null,lastError:s.lastError??null};})};
   }
   if(action==='archivedReport'){
-    if(!isDepartment(input.department)||!available.includes(input.department)||!id(input.reportId))throw permissionError();
+    if(!isDepartment(input.department)||!available.includes(input.department)||!canExportArchivedReport(identity,grant,input.department)||!id(input.reportId))throw permissionError();
     const snapshot=await db.collection('intelligenceReportArchive').doc(String(input.reportId)).get(),record=snapshot.data();
     if(!record||record.department!==input.department||record.state!=='generated')throw new HttpsError('not-found','Report not available.');
     await log(identity,'archivedReportExport',{department:input.department,reportId:input.reportId});
