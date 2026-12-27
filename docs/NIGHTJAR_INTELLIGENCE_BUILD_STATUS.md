@@ -188,3 +188,12 @@ Final code head `be474b8de9b0c692c2c44ec8ed94c1b3b046626d` passed all seven GitH
 The successful emulator log for this head explicitly confirms TOTP-only MFA, rejection of non-TOTP factors, denial of disabled/unverified/suspended/revoked accounts, access to the 19-department catalogue, dashboard queries, two-owner schedule and review workflows, grant/view/export separation, emergency restore, per-user request throttling, report archive retrieval and audit writes. It uses the disposable `demo-nightjar-credit-ci` Auth/Firestore emulators and synthetic records only.
 
 No production Firebase resources were inspected or changed. Live schema/retention, real owner TOTP enrollment, production composite indexes, production callable runtime, real data reconciliation, independent final-head human approval and production deployment remain release gates.
+
+
+## Single-owner governance decision (2026-12-27)
+
+- Governance is now controlled solely by `mike.owen230792@gmail.com`; `megan.wright666@hotmail.com` is no longer an Intelligence owner.
+- The configured owner can approve/reject their own governance proposals, decide their own work-register items, approve report schedules, and confirm or restore emergency department disables.
+- Delegated operational grants remain scoped, time-limited and separate from owner authority. Owner actions continue to require a recent TOTP-authenticated session and are audited.
+- The separate GitHub release gate requiring independent human review of the exact final PR head remains unchanged. This is a source-code safety control, not a second Intelligence owner approval.
+- The emulator and static contract have been updated for the single-owner model. Final-head CI and a full review of legacy two-owner pending records remain required. No production Firebase resources have been changed.
