@@ -37,11 +37,11 @@ const mustDeny=async(promise,label,code='permission-denied')=>{
 };
 try{
   const ownerA=await auth.createUser({email:'mike.owen230792@gmail.com',emailVerified:true});
-  const ownerB=await auth.createUser({email:'megan.wright666@hotmail.com',emailVerified:true});
+  const formerOwner=await auth.createUser({email:'megan.wright666@hotmail.com',emailVerified:true});
   const operations=await auth.createUser({email:'nightjar.audio.app@gmail.com',emailVerified:true});
-  createdUsers.push(ownerA.uid,ownerB.uid,operations.uid);
+  createdUsers.push(ownerA.uid,formerOwner.uid,operations.uid);
   const createdAt=Timestamp.fromMillis(utcToday-2*DAY);
-  for(const user of [ownerA,ownerB,operations]){
+  for(const user of [ownerA,formerOwner,operations]){
     await db.collection('accounts').doc(user.uid).set({status:'active',createdAt});
   }
   await db.collection('intelligenceSettings').doc('configuration').set({disabled:{},revision:0});
@@ -52,6 +52,7 @@ try{
   await db.collection('subscriptions').doc('intel-'+suffix+'-sub').set({status:'active',createdAt});
   await db.collection('securityAlerts').doc('intel-'+suffix+'-alert').set({status:'open',createdAt});
 
+  await mustDeny(call(formerOwner,{action:'access'}),'Former second owner after single-owner migration');
   const access=await call(ownerA,{action:'access'});
   assert.equal(access.owner,true);
   assert.equal(access.available.length,19,'Owner receives the full 19-department catalogue before feature flags.');
@@ -82,10 +83,10 @@ try{
   assert.ok(dashboard.metrics.some(metric=>metric.id==='pending'&&metric.state==='available'&&metric.current===1));
   assert.match(dashboard.coverage,/historical coverage and retention have not been verified/);
 
-  // Two-owner report schedule approval, real scheduler execution and archive reads.
+  // Single-owner schedule approval, real scheduler execution and archive reads.
   const scheduleRequest='sched-'+suffix;
   await call(ownerA,{action:'proposeSchedule',department:'command',frequency:'daily',enabled:true,reason,requestId:scheduleRequest});
-  await call(ownerB,{action:'review',proposalId:ownerA.uid+'_'+scheduleRequest,decision:'approve',reason});
+  await call(ownerA,{action:'review',proposalId:ownerA.uid+'_'+scheduleRequest,decision:'approve',reason});
   await runIntelligenceReports();
   const scheduleDoc=await db.collection('intelligenceReportSchedules').doc('command_daily').get();
   assert.equal(scheduleDoc.data()?.enabled,true);
@@ -101,18 +102,18 @@ try{
   const archived=await call(ownerA,{action:'archivedReport',department:'command',reportId});
   assert.equal(archived.department,'command');
 
-  // Independent owner review is required for workflow transitions.
+  // The sole owner can record a decision on their own workflow item.
   const workRequest='work-'+suffix;
   await call(ownerA,{action:'createWorkItem',department:'command',title:'Synthetic command review',evidence:'Fixture-only aggregate evidence; no personal data.',nextAction:'Verify the synthetic command workflow.',dueDate:'',requestId:workRequest});
   const workId=ownerA.uid+'_'+workRequest;
-  await call(ownerB,{action:'transitionWorkItem',department:'command',itemId:workId,transition:'approve',note:'Second owner reviewed the synthetic evidence.'});
+  await call(ownerA,{action:'transitionWorkItem',department:'command',itemId:workId,transition:'approve',note:'Sole owner reviewed the synthetic evidence.'});
   const item=(await db.collection('intelligenceWorkItems').doc(workId).get()).data();
   assert.equal(item?.state,'approved');
 
   // The operational account receives only explicitly approved departments/actions.
   const grantRequest='grant-'+suffix;
   await call(ownerA,{action:'proposeGrant',email:operations.email,permissions:{command:['view','export'],creator:['view']},expiresAtMs:Date.now()+7*DAY,reason,requestId:grantRequest});
-  await call(ownerB,{action:'review',proposalId:ownerA.uid+'_'+grantRequest,decision:'approve',reason});
+  await call(ownerA,{action:'review',proposalId:ownerA.uid+'_'+grantRequest,decision:'approve',reason});
   const opsAccess=await call(operations,{action:'access'});
   assert.equal(opsAccess.owner,false);
   assert.deepEqual([...opsAccess.available].sort(),['command','creator']);
@@ -126,12 +127,12 @@ try{
   for(let i=0;i<8;i++)await call(operations,{action:'access'});
   await mustDeny(call(operations,{action:'access'}),'Per-user Intelligence rate limit','resource-exhausted');
 
-  // Emergency disabling affects one department and can only be restored by the other owner.
+  // Emergency disabling affects one department and can be confirmed/restored by the sole owner.
   const emergencyRequest='emergency-'+suffix;
   await call(ownerA,{action:'emergencyDisable',department:'experience',reason,requestId:emergencyRequest});
   const disabled=await call(ownerA,{action:'access'});
   assert.equal(disabled.available.includes('experience'),false);
-  await call(ownerB,{action:'emergencyReview',proposalId:ownerA.uid+'_'+emergencyRequest,decision:'restore',reason});
+  await call(ownerA,{action:'emergencyReview',proposalId:ownerA.uid+'_'+emergencyRequest,decision:'restore',reason});
   const restored=await call(ownerA,{action:'access'});
   assert.equal(restored.available.includes('experience'),true);
 
@@ -139,7 +140,7 @@ try{
   assert.ok(audit.size>=5,'Owner actions and access must be audited.');
   const limitedGrant=await db.collection('intelligenceGrants').doc(operations.uid).get();
   assert.equal(limitedGrant.data()?.active,true);
-  console.log('PASS: Intelligence Auth/Firestore emulator acceptance (TOTP-only MFA gate, non-TOTP denial, disabled/unverified/suspended/revoked-account denial, 19 departments, source dashboard, two-owner schedules/workflows/grants/emergency restore, export separation, rate limiting, archive and audit).');
+  console.log('PASS: Intelligence Auth/Firestore emulator acceptance (TOTP-only MFA gate, non-TOTP denial, disabled/unverified/suspended/revoked-account denial, 19 departments, source dashboard, single-owner schedules/workflows/grants/emergency restore, export separation, rate limiting, archive and audit).');
 }finally{
   await Promise.allSettled(createdUsers.map(uid=>auth.deleteUser(uid)));
   await db.terminate();
