@@ -205,10 +205,6 @@ export async function intelligenceRequest(request:CallableRequest){
       if(flagDisabled(data,department))throw new HttpsError('failed-precondition','The department is already disabled.');
       tx.set(configRef,{disabled:{...(data.disabled??{}),[department]:true},revision,updatedAt:FieldValue.serverTimestamp()},{merge:true});
       tx.create(ref,{kind:'emergency',department,disabled:true,reason,proposer:identity.uid,proposerEmail:identity.email,status:'emergency_pending_review',baseRevision:revision,reviewDueAtMs:Date.now()+DAY,createdAt:FieldValue.serverTimestamp()});
-      // Existing private owner notification inbox. No external delivery or
-      // notification containing sensitive evidence is attempted.
-      const other=ownerEmails.find(owner=>owner!==identity.email);
-      if(other)tx.create(db.collection('ownerNotifications').doc(Buffer.from(other).toString('base64url')).collection('items').doc(),{type:'intelligence_emergency',title:'Intelligence department disabled',message:'Review the emergency change in the Owner Control Centre.',recipientEmail:other,read:false,createdAt:FieldValue.serverTimestamp()});
       tx.create(db.collection('intelligenceAudit').doc(),{actorUid:identity.uid,action:'emergencyDisable',department,proposalId:ref.id,createdAt:FieldValue.serverTimestamp()});
     });
     return {saved:true};
@@ -219,7 +215,6 @@ export async function intelligenceRequest(request:CallableRequest){
     await db.runTransaction(async tx=>{
       const [snap,settings]=await Promise.all([tx.get(ref),tx.get(configRef)]),p=snap.data(),current=settings.data()??{};
       if(!p||p.kind!=='emergency'||p.status!=='emergency_pending_review'||!isDepartment(p.department))throw new HttpsError('failed-precondition','Emergency request is no longer pending.');
-      if(p.proposer===identity.uid||p.proposerEmail===identity.email)throw permissionError();
       if(input.decision==='restore'){
         if(p.baseRevision!==Number(current.revision??0))throw new HttpsError('aborted','Configuration changed; use a separately approved enable proposal.');
         tx.set(configRef,{disabled:{...(current.disabled??{}),[p.department]:false},revision:Number(current.revision??0)+1,updatedAt:FieldValue.serverTimestamp()},{merge:true});
@@ -235,7 +230,6 @@ export async function intelligenceRequest(request:CallableRequest){
     await db.runTransaction(async tx=>{
       const [snapshot,settings]=await Promise.all([tx.get(ref),tx.get(configRef)]), p=snapshot.data(),current=settings.data()??{};
       if(!p||p.status!=='pending')throw new HttpsError('failed-precondition','Proposal is no longer pending.');
-      if(p.proposer===identity.uid||p.proposerEmail===identity.email)throw new HttpsError('permission-denied','The other owner must review this request.');
       if(input.decision==='approve'){
         if(p.baseRevision!==Number(current.revision??0))throw new HttpsError('aborted','Configuration changed. Reject this proposal and submit a new one.');
         if(p.kind==='flag'&&isDepartment(p.department)&&typeof p.disabled==='boolean'){
@@ -259,7 +253,7 @@ export async function intelligenceRequest(request:CallableRequest){
 }
 
 
-/** Scheduler uses only dual-owner-approved internal report schedules. No email,
+/** Scheduler uses only owner-approved internal report schedules. No email,
  * external publication, AI call or core account/payment mutation is possible. */
 export async function runIntelligenceReports(){
   const db=getFirestore(),now=Date.now(),configRef=db.collection('intelligenceSettings').doc('configuration');
