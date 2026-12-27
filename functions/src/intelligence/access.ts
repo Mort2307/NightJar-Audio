@@ -1,6 +1,6 @@
 import { HttpsError } from 'firebase-functions/v2/https';
 import { isDepartment, type Department } from './metrics';
-export const ownerEmails = ['mike.owen230792@gmail.com','megan.wright666@hotmail.com'] as const;
+export const ownerEmails = ['mike.owen230792@gmail.com'] as const;
 export type Identity = { uid: string; email: string; owner: boolean };
 type Request = {auth?: {uid:string;token:Record<string,unknown>}|null};
 export function identityFrom(request: Request, now = Date.now()): Identity {
