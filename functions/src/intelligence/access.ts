@@ -28,6 +28,9 @@ export function grantAllows(grant:unknown, department:Department, action:'view'|
   const entry = permissions && Object.prototype.hasOwnProperty.call(permissions,department) ? permissions[department] : null;
   return Array.isArray(entry) && entry.includes('view') && (action==='view'||entry.includes('export'));
 }
+export function canExportArchivedReport(identity:Identity, grant:unknown, department:Department) {
+  return identity.owner || grantAllows(grant,department,'export');
+}
 export function normalisePermissions(value:unknown): Partial<Record<Department,string[]>> {
   if (!value || typeof value!=='object' || Array.isArray(value)) throw new HttpsError('invalid-argument','Choose department permissions.');
   const result:Partial<Record<Department,string[]>>={};
