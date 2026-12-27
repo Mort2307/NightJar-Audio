@@ -53,7 +53,7 @@ Use the single configured owner account (`mike.owen230792@gmail.com`) only. The 
 2. Sign out and sign back in using password plus TOTP. Confirm owner dashboard and Owner Control Centre access.
 3. Verify the server accepts only a Firebase TOTP second-factor claim. Phone-only, WebAuthn/passkey-only and sessions with no second factor must be denied. Verify a passkey-only session cannot enter Intelligence without TOTP.
 4. Verify unverified, disabled, suspended, revoked-token, non-owner and expired-grant accounts are denied.
-5. Verify the existing operational administrator can only see specifically dual-owner-approved, unexpired Intelligence grants, and cannot gain owner controls or broader legacy admin roles.
+5. Verify the existing operational administrator can only see specifically owner-approved, unexpired Intelligence grants, and cannot gain owner controls or broader legacy admin roles.
 6. Verify view and export permissions separately; confirm all owner changes require recent TOTP MFA and are attributable to the configured owner.
 7. Verify emergency disable applies only to one Intelligence department and the configured owner can confirm or restore it.
 
