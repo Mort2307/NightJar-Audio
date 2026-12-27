@@ -47,22 +47,22 @@ Before period metrics are described as complete:
 
 ## 4. Auth and authorization acceptance
 
-Use the two existing owner accounts only. With Firebase TOTP MFA enabled:
+Use the single configured owner account (`mike.owen230792@gmail.com`) only. The former second owner account is not an Intelligence owner. With Firebase TOTP MFA enabled:
 
-1. Enrol each owner with the in-app authenticator flow; confirm password reauthentication, TOTP verification and refreshed ID token.
+1. Enrol the configured owner with the in-app authenticator flow; confirm password reauthentication, TOTP verification and refreshed ID token.
 2. Sign out and sign back in using password plus TOTP. Confirm owner dashboard and Owner Control Centre access.
 3. Verify the server accepts only a Firebase TOTP second-factor claim. Phone-only, WebAuthn/passkey-only and sessions with no second factor must be denied. Verify a passkey-only session cannot enter Intelligence without TOTP.
 4. Verify unverified, disabled, suspended, revoked-token, non-owner and expired-grant accounts are denied.
 5. Verify the existing operational administrator can only see specifically dual-owner-approved, unexpired Intelligence grants, and cannot gain owner controls or broader legacy admin roles.
-6. Verify view and export permissions separately; confirm all owner changes require recent MFA and the other owner.
-7. Verify emergency disable applies only to one Intelligence department and the other owner can confirm or restore it.
+6. Verify view and export permissions separately; confirm all owner changes require recent TOTP MFA and are attributable to the configured owner.
+7. Verify emergency disable applies only to one Intelligence department and the configured owner can confirm or restore it.
 
 Do not change the legacy admin entry gate, Didit verification pause, beta eligibility, age-assurance records or payment permissions as part of this acceptance.
 
 ## 5. Emulator and release order
 
 1. Run `npm run validate`, `npm --prefix functions run check`, `npm --prefix functions run test:systems`, the Intelligence report/index contracts and the existing security/audit guards.
-2. Run the isolated Auth/Firestore emulator acceptance included in PR preflight (`scripts/intelligence-emulator.mjs`) against synthetic fixtures for MFA denial, department access, dashboard source queries, two-owner grants and approvals, work-item transitions, emergency restore, scheduled report generation, archive retrieval, export separation and audit records. The existing credit emulator tests run in the same throwaway `demo-nightjar-credit-ci` project. Never seed synthetic records into the live project.
+2. Run the isolated Auth/Firestore emulator acceptance included in PR preflight (`scripts/intelligence-emulator.mjs`) against synthetic fixtures for MFA denial, department access, dashboard source queries, single-owner grants and approvals, work-item transitions, emergency restore, scheduled report generation, archive retrieval, export separation and audit records. The existing credit emulator tests run in the same throwaway `demo-nightjar-credit-ci` project. Never seed synthetic records into the live project.
 3. Obtain final independent approval of PR #380 against its exact head commit. The production review gate also checks the pinned `src/App.tsx` blob and exact reviewed PR file contents.
 4. In the existing production release workflow, deploy additive Firestore indexes first. The backend workflow polls both required composite indexes—the report archive and owner review register—and blocks the dependent Functions deployment until both states are `READY` (up to ten minutes). Do not bypass this wait.
 5. Only after the index is ready, deploy `nightjarIntelligence` and `scheduledNightjarIntelligenceReports`, then Hosting. Do not deploy all Functions, rules, storage policies or unrelated resources for this feature.
@@ -86,7 +86,7 @@ Do not call the build complete until all applicable items below have evidence:
 - [ ] Remote indexes, TTL and backup configuration preserved and reviewed.
 - [ ] Metric source fields, status lifecycle and retention validated.
 - [ ] Historical coverage, privacy and financial semantics approved.
-- [ ] Both owners enrolled and signed in with TOTP; access-denial tests pass.
+- [ ] Configured owner enrolled and signed in with TOTP; former second-owner denial and access-denial tests pass.
 - [ ] Emulator security and workflow acceptance passes with synthetic data.
 - [ ] Independent final-head review recorded.
 - [ ] Additive indexes and the two Intelligence Functions deployed successfully.
