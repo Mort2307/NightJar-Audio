@@ -1,4 +1,7 @@
-# NightJar Intelligence — integration candidate, 2026-12-26
+# NightJar Intelligence
+
+> **Current governance decision (2026-12-27):** Intelligence has one owner, `mike.owen230792@gmail.com`. The previous two-owner model described in earlier dated sections below is historical and superseded. The configured owner can approve their own proposals, work-register decisions, report schedules and emergency restore/confirm actions. TOTP-only MFA, recent TOTP for sensitive actions, audit logging, scoped delegated grants and the independent GitHub final-head code-review gate remain in force.
+ — integration candidate, 2026-12-26
 
 **Status: advancing integration candidate; not yet a full release.** Code head `ed1e869bb6fe17c3e90e984bfe79494ea3ee8c28` passed the GitHub modular validation, full Nightjar validation, PR preflight, backend release-plan and secret-history scan workflows on 2026-12-26. The full validation and preflight workflows include the backend `test:systems` suite (54 tests, including the five advanced-analysis tests); both passed. PR preflight also passed isolated verified-credit and dedicated Intelligence Auth/Firestore emulator acceptance using synthetic records in the disposable demo project. The no-deploy Hosting build also passed for that code head; no production deployment occurred. Emulator acceptance is not live Firebase production-schema acceptance. The target is the existing NightJar app and Firebase project, not a separate testing copy. PR #380 must remain unmerged until missing functionality, independent review, live infrastructure and acceptance are addressed.
 
