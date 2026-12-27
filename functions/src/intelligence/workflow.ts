@@ -26,11 +26,11 @@ export function parseWorkItem(input:Record<string,unknown>){
   return {department:input.department,title,evidence,nextAction,dueDate:dueDate||null,kind:workflowTypes[input.department]};
 }
 export type WorkState='pending'|'approved'|'rejected'|'closed';
-export function nextWorkState(state:unknown,action:unknown,sameOwner:boolean):WorkState{
-  if(state==='pending'&&action==='approve'&&!sameOwner)return 'approved';
-  if(state==='pending'&&action==='reject'&&!sameOwner)return 'rejected';
+export function nextWorkState(state:unknown,action:unknown,_sameOwner:boolean):WorkState{
+  if(state==='pending'&&action==='approve')return 'approved';
+  if(state==='pending'&&action==='reject')return 'rejected';
   if(state==='approved'&&action==='close')return 'closed';
-  throw new HttpsError('failed-precondition','Invalid state transition; the other owner must review a pending item.');
+  throw new HttpsError('failed-precondition','Invalid owner decision or work-item state transition.');
 }
 export async function listWorkItems(department:Department,identity:Identity){
   if(!identity.owner)throw new HttpsError('permission-denied','Owner access required.');
