@@ -86,7 +86,7 @@ assert.ok(indexDeploy>=0&&functionDeploy>indexDeploy,
 const emulator=readFileSync('scripts/intelligence-emulator.mjs','utf8');
 assert.match(emulator,/demo-nightjar-credit-ci/);
 assert.match(emulator,/runIntelligenceReports/);
-assert.match(emulator,/Two-owner report schedule approval/);
+assert.match(emulator,/Single-owner schedule approval/);
 assert.match(emulator,/non-TOTP second factor/);
 assert.match(emulator,/passkey\/WebAuthn second-factor claim/);
 assert.match(emulator,/Disabled owner account/);
