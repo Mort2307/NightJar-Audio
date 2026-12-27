@@ -11,9 +11,9 @@ test('review register covers every agreed department and shared service',()=>{
  assert.throws(()=>parseWorkItem({department:'__proto__',title:'Invalid department',evidence:'Evidence: aggregate review only',nextAction:'Check release count'}));
  assert.throws(()=>parseWorkItem({department:'quality',title:'Valid title',evidence:'Evidence: aggregate review only',nextAction:'Check release count',dueDate:'2027-02-30'}));
 });
-test('review transitions deny self-approval, arbitrary transitions and rejected closure',()=>{
- assert.throws(()=>nextWorkState('pending','approve',true));
- assert.throws(()=>nextWorkState('pending','reject',true));
+test('single-owner decisions allow self-approval while rejecting invalid transitions',()=>{
+ assert.equal(nextWorkState('pending','approve',true),'approved');
+ assert.equal(nextWorkState('pending','reject',true),'rejected');
  assert.throws(()=>nextWorkState('pending','close',false));
  assert.throws(()=>nextWorkState('rejected','close',false));
  assert.equal(nextWorkState('pending','approve',false),'approved');
