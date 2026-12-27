@@ -5,8 +5,10 @@ import { identityFrom, ownerEmails, requireOwner, grantAllows, canExportArchived
 
 const now = Date.UTC(2026,11,26,12);
 const auth=(email:string,extra:Record<string,unknown>={})=>({auth:{uid:'test-owner',token:{email,email_verified:true,auth_time:now/1000,firebase:{sign_in_second_factor:'totp'},...extra}}});
-test('only the two human owner identities have owner authority',()=>{
+test('only the configured single owner identity has owner authority',()=>{
+ assert.deepEqual(ownerEmails,['mike.owen230792@gmail.com']);
  for(const email of ownerEmails)assert.equal(identityFrom(auth(email),now).owner,true);
+ assert.equal(identityFrom(auth('megan.wright666@hotmail.com'),now).owner,false);
  assert.equal(identityFrom(auth('nightjar.audio.app@gmail.com'),now).owner,false);
  assert.equal(identityFrom(auth('someone@example.com'),now).owner,false);
 });
