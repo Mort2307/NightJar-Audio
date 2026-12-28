@@ -30,7 +30,23 @@ const makeRequest=(user,data,withMfa=true,factor='totp',authAgeSeconds=0)=>({
   }},
   data,
 });
-const call=(user,data,withMfa=true,factor='totp',authAgeSeconds=0)=>intelligenceRequest(makeRequest(user,data,withMfa,factor,authAgeSeconds));
+const rawCall=(user,data,withMfa=true,factor='totp',authAgeSeconds=0)=>intelligenceRequest(makeRequest(user,data,withMfa,factor,authAgeSeconds));
+// Owner acceptance spans several real rate-limit windows. Pace every owner
+// request, including expected denials, without modifying the persisted limiter.
+// Other identities use raw calls so their exact throttle boundary is still tested.
+const call=async(user,data,withMfa=true,factor='totp',authAgeSeconds=0)=>{
+  if(user.uid!==ownerUid)return rawCall(user,data,withMfa,factor,authAgeSeconds);
+  for(let attempt=0;attempt<3;attempt++){
+    const rate=(await db.collection('intelligenceRateLimits').doc(user.uid).get()).data();
+    if(rate?.count>=12&&typeof rate.windowStart==='number'){
+      const waitMs=Math.max(0,rate.windowStart+60_000-Date.now()+250);
+      if(waitMs)await new Promise(resolve=>setTimeout(resolve,waitMs));
+    }
+    try{return await rawCall(user,data,withMfa,factor,authAgeSeconds);}
+    catch(error){if(error?.code!=='resource-exhausted'||attempt===2)throw error;}
+  }
+};
+let ownerUid;
 const reason='Synthetic emulator acceptance evidence for controlled owner review.';
 const mustDeny=async(promise,label,code='permission-denied')=>{
   await assert.rejects(promise,error=>error?.code===code,label+' must be denied');
@@ -39,6 +55,7 @@ try{
   const ownerA=await auth.createUser({email:'mike.owen230792@gmail.com',emailVerified:true});
   const formerOwner=await auth.createUser({email:'megan.wright666@hotmail.com',emailVerified:true});
   const operations=await auth.createUser({email:'nightjar.audio.app@gmail.com',emailVerified:true});
+  ownerUid=ownerA.uid;
   createdUsers.push(ownerA.uid,formerOwner.uid,operations.uid);
   const createdAt=Timestamp.fromMillis(utcToday-2*DAY);
   for(const user of [ownerA,formerOwner,operations]){
@@ -126,16 +143,6 @@ try{
   // per-UID ceiling; the next request must fail closed.
   for(let i=0;i<8;i++)await call(operations,{action:'access'});
   await mustDeny(call(operations,{action:'access'}),'Per-user Intelligence rate limit','resource-exhausted');
-
-  // The sole owner performs more than one production rate-limit window of
-  // acceptance calls. Preserve the real limiter and wait only when its persisted
-  // per-UID window is full; never clear the rate-limit document or weaken the cap.
-  const ownerRate=await db.collection('intelligenceRateLimits').doc(ownerA.uid).get();
-  const ownerWindow=ownerRate.data();
-  if(ownerWindow?.count>=12){
-    const waitMs=Math.max(0,ownerWindow.windowStart+60_000-Date.now()+250);
-    if(waitMs)await new Promise(resolve=>setTimeout(resolve,waitMs));
-  }
 
   // Emergency disabling affects one department and can be confirmed/restored by the sole owner.
   const emergencyRequest='emergency-'+suffix;
