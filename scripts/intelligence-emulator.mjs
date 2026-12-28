@@ -127,6 +127,16 @@ try{
   for(let i=0;i<8;i++)await call(operations,{action:'access'});
   await mustDeny(call(operations,{action:'access'}),'Per-user Intelligence rate limit','resource-exhausted');
 
+  // The sole owner performs more than one production rate-limit window of
+  // acceptance calls. Preserve the real limiter and wait only when its persisted
+  // per-UID window is full; never clear the rate-limit document or weaken the cap.
+  const ownerRate=await db.collection('intelligenceRateLimits').doc(ownerA.uid).get();
+  const ownerWindow=ownerRate.data();
+  if(ownerWindow?.count>=12){
+    const waitMs=Math.max(0,ownerWindow.windowStart+60_000-Date.now()+250);
+    if(waitMs)await new Promise(resolve=>setTimeout(resolve,waitMs));
+  }
+
   // Emergency disabling affects one department and can be confirmed/restored by the sole owner.
   const emergencyRequest='emergency-'+suffix;
   await call(ownerA,{action:'emergencyDisable',department:'experience',reason,requestId:emergencyRequest});
