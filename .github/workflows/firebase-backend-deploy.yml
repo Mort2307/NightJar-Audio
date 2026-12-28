@@ -33,13 +33,13 @@ on:
         required: false
         type: string
       confirmation:
-        description: Deploy DEPLOY-NIGHTJAR; EQ CORS ENABLE-NIGHTJAR-AUDIO-EQ; all-backend ALL-BACKEND-NIGHTJAR
+        description: Intelligence requires INTELLIGENCE-OWNER-APPROVE; other scopes use DEPLOY-NIGHTJAR or scoped confirmation
         required: false
         type: string
 
 permissions:
   contents: read
-  pull-requests: read # Independently reviewed Intelligence provenance.
+  pull-requests: read # Verify merged PR provenance and exact source blobs.
   id-token: write
 
 concurrency:
@@ -57,8 +57,21 @@ jobs:
       REQUESTED_SCOPE: ${{ inputs.scope }}
       SELECTED_FUNCTIONS: ${{ inputs.function_names }}
       RELEASE_CONFIRMATION: ${{ inputs.confirmation }}
+      GITHUB_ACTOR: ${{ github.actor }}
       FIREBASE_CLI_EXPERIMENTS: ''
     steps:
+      - name: Require explicit sole-owner confirmation for Intelligence writes
+        if: ${{ inputs.scope == 'firestore:indexes' || inputs.scope == 'functions' || inputs.scope == 'all-backend' || (inputs.scope == 'functions:selected' && (contains(inputs.function_names, 'nightjarIntelligence') || contains(inputs.function_names, 'scheduledNightjarIntelligenceReports'))) }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$GITHUB_ACTOR" == "Mort2307" ]] || {
+            echo "::error::Only the NightJar creator may authorize Intelligence deployment."; exit 1;
+          }
+          [[ "$RELEASE_CONFIRMATION" == "INTELLIGENCE-OWNER-APPROVE" ]] || {
+            echo "::error::Intelligence writes require the sole owner's explicit INTELLIGENCE-OWNER-APPROVE confirmation."; exit 1;
+          }
+
       - name: Verify release intent
         shell: bash
         run: |
@@ -97,7 +110,7 @@ jobs:
           node-version: 22
           cache: npm
 
-      - name: Verify independent Intelligence source review
+      - name: Verify sole-owner Intelligence release authorization
         if: ${{ hashFiles('docs/NIGHTJAR_INTELLIGENCE_FOLLOWUP.json') != '' && (inputs.scope == 'firestore:indexes' || inputs.scope == 'functions' || inputs.scope == 'all-backend' || (inputs.scope == 'functions:selected' && (contains(inputs.function_names, 'nightjarIntelligence') || contains(inputs.function_names, 'scheduledNightjarIntelligenceReports')))) }}
         env:
           GH_TOKEN: ${{ github.token }}
