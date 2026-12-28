@@ -1,8 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {acceptedOwnerDispatch} from './intelligence-source-review-gate.mjs';
-const pr={number:380,merged:true,base:{ref:'main'},head:{sha:'final'},user:{login:'author'}};
-const review=(partial={})=>({id:1,user:{login:'reviewer',type:'User'},author_association:'COLLABORATOR',state:'APPROVED',commit_id:'final',...partial});
+const pr={number:380,merged:true,base:{ref:'main'},head:{sha:'final'},user:{login:'Mort2307'}};
 test('sole creator dispatch authorizes the exact merged Intelligence PR',()=>{
  assert.equal(acceptedOwnerDispatch(pr,'Mort2307'),true);
  assert.equal(acceptedOwnerDispatch(pr,'another-user'),false);
