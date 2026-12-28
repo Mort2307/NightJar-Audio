@@ -1,0 +1,11 @@
+{
+  "pr": 380,
+  "reviewRequirement": "A production workflow dispatch by the sole creator GitHub account Mort2307, with explicit INTELLIGENCE-OWNER-APPROVE confirmation for Intelligence index/function scopes, is required before deployment. No second human reviewer is required.",
+  "files": [
+    {
+      "path": "src/App.tsx",
+      "baselineSha": "dfd4d305af0445c9d528e0971d561127381e0875",
+      "sha": "5b04b7d7d0ad8e3b4b2f231669724895de9b8e35"
+    }
+  ]
+}

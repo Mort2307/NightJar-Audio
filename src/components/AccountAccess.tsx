@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { AudioLines, Brush, Eye, EyeOff, FileText, Headphones, KeyRound, LockKeyhole, Mail, Mic2, ShieldCheck, Fingerprint } from 'lucide-react';
-import { nightjarAuth, type NightjarIdentity } from '../platform/firebase-auth';
+import { nightjarAuth, type NightjarIdentity, type TotpChallenge } from '../platform/firebase-auth';
+import NightjarTotpChallenge from './NightjarTotpChallenge';
 import { nightjarAccount } from '../platform/firebase-account';
 import { nightjarAuthSecurity } from '../platform/firebase-auth-security';
 import { nightjarPasskeys } from '../platform/firebase-passkeys';
@@ -94,6 +95,7 @@ export default function AccountAccess({
   const [nextConfirm, setNextConfirm] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [mfa,setMfa]=useState<{challenge:TotpChallenge;purpose:'signin'|'password';uid?:string}|null>(null);
   const [message, setMessage] = useState('');
   const [termsAccepted, setTermsAccepted] = useState(false);
   const [privacyRead, setPrivacyRead] = useState(false);
@@ -128,6 +130,7 @@ export default function AccountAccess({
 
   const changeMode = (next: Mode) => {
     setMode(next);
+    setMfa(null);
     setMessage('');
     setPassword('');
     setConfirm('');
@@ -214,6 +217,8 @@ export default function AccountAccess({
         try {
           next = await nightjarAuth.signIn(email, password);
         } catch (error) {
+          const challenge=nightjarAuth.totpChallenge(error);
+          if(challenge){setPassword('');setMfa({challenge,purpose:'signin'});return;}
           const code = firebaseErrorCode(error) || 'auth/unknown';
           if (['auth/invalid-credential','auth/invalid-login-credentials','auth/wrong-password','auth/user-not-found','auth/too-many-requests','auth/user-disabled','auth/invalid-email'].includes(code)) {
             void nightjarAuthSecurity.recordFailure({
@@ -246,6 +251,12 @@ export default function AccountAccess({
       }
     });
   };
+
+  if(mfa)return <NightjarTotpChallenge challenge={mfa.challenge} onCancel={()=>{setMfa(null);setCurrentPassword('');setNextPassword('');setNextConfirm('');setPassword('');}} onComplete={async next=>{
+    if(mfa.purpose==='password'){await nightjarAuth.changePasswordAfterTotp(nextPassword,mfa.uid??'');setMfa(null);setCurrentPassword('');setNextPassword('');setNextConfirm('');setMessage('Password changed.');return;}
+    saveEmailPreference();setPassword('');setMfa(null);onAuthenticated(next);setMode(next.emailVerified?'signin':'verify');
+    if(next.emailVerified){void nightjarAuthSecurity.recordSuccess().catch(()=>{});setMessage('Signed in. Opening Nightjar…');}
+  }}/>;
 
   if (mode === 'verify' && identity) {
     return <section className="account-access-card">
@@ -286,7 +297,7 @@ export default function AccountAccess({
       {message && <p className="account-access-message">{message}</p>}
       <div className="account-access-actions">
         <button className="primary-button" disabled={busy || !validPassword(nextPassword) || nextPassword !== nextConfirm} onClick={() => void run(async () => {
-          await nightjarAuth.changePassword(currentPassword, nextPassword);
+          try{await nightjarAuth.changePassword(currentPassword, nextPassword);}catch(error){const challenge=nightjarAuth.totpChallenge(error);if(challenge){setCurrentPassword('');setMfa({challenge,purpose:'password',uid:identity.userId});return;}throw error;}
           setCurrentPassword(''); setNextPassword(''); setNextConfirm('');
           setMessage('Password changed. Your Nightjar account is secured with the new password.');
         })}><KeyRound size={15} /> Change password</button>

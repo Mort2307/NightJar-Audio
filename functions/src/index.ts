@@ -22,6 +22,7 @@ import { allocateCreatorPool, type CreatorPoolMember } from './creator-pool';
 import { calculateEligibleNetRevenuePence, isSameManualPayment } from './finance-settlement';
 import { allocateFinanceRevenuePoolsPence, validateFinanceAllocationPolicy } from './finance-policy';
 import { calculateTaxEstimatePence } from './finance-tax-estimate';
+import { intelligenceRequest, runIntelligenceReports } from './intelligence/service';
 export { diditWebhook, processDiditWebhook } from './didit';
 export {notifyPublishedAudio,notifyPublishedScript,notifyPublishedArtwork,notifyNewFollower} from './publication-notifications';
 export { beginPasskeyRegistration, finishPasskeyRegistration, beginPasskeySignIn, finishPasskeySignIn, listMyPasskeys, removeMyPasskey } from './passkeys';
@@ -36,6 +37,9 @@ initializeApp();
 
 const db = getFirestore();
 const REGION = 'europe-west2';
+
+export const nightjarIntelligence = onCall({ region: REGION, maxInstances: 4, timeoutSeconds: 60 }, intelligenceRequest);
+export const scheduledNightjarIntelligenceReports = onSchedule({region:REGION,schedule:'every 60 minutes',timeZone:'UTC',maxInstances:1,timeoutSeconds:240},runIntelligenceReports);
 // Emergency reversible stop: no new Didit sessions until live-session creation is repaired.
 const DIDIT_VERIFICATION_PAUSED = true; // Closed-beta maintenance pause: no new Didit sessions, including admin maintenance routes.
 const DIDIT_LIVE_PILOT_ADMINS_ONLY = false; // All authenticated, unverified members may begin the standard mandatory age check.

@@ -141,6 +141,7 @@ const safeDiditLaunchUrl = (candidate: unknown): string | null => {
   } catch { return null; }
 };
 
+const NightjarIntelligenceWorkspace = lazy(() => import('./components/NightjarIntelligenceWorkspace'));
 const AdminAudioUploadTest = lazy(() => import('./components/AdminAudioUploadTest'));
 const CreatorAudioPipeline = lazy(() => import('./components/CreatorAudioPipeline'));
 const CreatorListeningInsights = lazy(() => import('./components/CreatorListeningInsights'));
@@ -641,7 +642,7 @@ function App() {
   });
   const [adminProfileViewerUserId, setAdminProfileViewerUserId] = useState<string | null>(null);
   const [adminWorkspace, setAdminWorkspace] = useState<AdminWorkspace>(() => {
-    const match = window.location.pathname.match(/^\/admin\/workspace\/(overview|people|content|launch|didit|contributors|finance|security|assistance|tools)\/?$/);
+    const match = window.location.pathname.match(/^\/admin\/workspace\/(overview|people|content|launch|didit|contributors|finance|security|assistance|tools|intelligence)\/?$/);
     return (match?.[1] ?? 'overview') as AdminWorkspace;
   });
   const [adminApplications, setAdminApplications] = useState<any[]>([]);
@@ -1271,7 +1272,7 @@ function App() {
         const peopleFromPath = value.match(/^admin\/people\/(listener|creator|writer|editor|artist|admin)$/)?.[1];
         setAdminPanel((panelFromPath ?? null) as typeof adminPanel);
         setAdminPeopleRole((peopleFromPath ?? null) as typeof adminPeopleRole);
-        const workspaceFromPath = value.match(/^admin\/workspace\/(overview|people|content|launch|finance|security|assistance|tools|contributors)$/)?.[1];
+        const workspaceFromPath = value.match(/^admin\/workspace\/(overview|people|content|launch|finance|security|assistance|tools|contributors|didit|intelligence)$/)?.[1];
         setAdminWorkspace((workspaceFromPath ?? 'overview') as AdminWorkspace);
       } else {
         setAdminPanel(null);
@@ -6370,7 +6371,7 @@ function App() {
           <section className={adminPanel || adminPeopleRole ? 'page-wrap admin-page admin-detail-active' : 'page-wrap admin-page'}>
             <div className="page-heading admin-owner-heading">
               <div><p className="eyebrow"><Settings2 size={14} /> ADMINISTRATOR WORKSPACE</p>
-              <h1>{adminWorkspace === 'overview' ? 'Owner dashboard' : ({ people:'People & accounts', content:'Content & approvals', launch:'Launch readiness', didit:'Didit verification', contributors:'Contributor systems', finance:'Finance & subscriptions', security:'Safety & security', assistance:'Admin assistance', tools:'Platform tools' } as Record<string,string>)[adminWorkspace]}</h1>
+              <h1>{adminWorkspace === 'overview' ? 'Owner dashboard' : ({ people:'People & accounts', content:'Content & approvals', launch:'Launch readiness', didit:'Didit verification', contributors:'Contributor systems', finance:'Finance & subscriptions', security:'Safety & security', assistance:'Admin assistance', tools:'Platform tools', intelligence:'Intelligence' } as Record<string,string>)[adminWorkspace]}</h1>
               <p>{adminWorkspace === 'overview' ? 'Daily priorities, pending decisions and the right tools — without endless scrolling.' : 'A focused Nightjar workpage. Choose another section above to move between administrative tasks.'}</p></div>
               <button className="secondary-button" onClick={() => { void loadAdminOverview(); void loadSecurityAlerts(); void loadAuthenticationEvents(); void loadAdminApplications(); void loadAdminCreatorSuggestions(); void loadAdminReports(); void loadAdminReviews(); void loadAdminEditorial(); void loadPendingImages(); void loadCommercialControls(); }}><RefreshCw size={14}/> Refresh</button>
             </div>
@@ -6382,6 +6383,7 @@ function App() {
               pendingScripts={adminScripts.filter((item:any)=>['Submitted','Under review'].includes(String(item.status))).length}
               openAlerts={securityAlerts.filter((item:any)=>item.status === 'open').length}
             />
+            {adminWorkspace === 'intelligence' && (demoMode || simulationMode || liveRolePreview ? <p className="admin-note">Intelligence requires a real authenticated administrator session.</p> : <Suspense fallback={<NightjarSkeleton variant="cards" count={2} label="Opening Intelligence" />}><NightjarIntelligenceWorkspace /></Suspense>)}
             {adminWorkspace === 'contributors' && <div className="nj-contributor-systems-workspace">
               <Suspense fallback={<NightjarSkeleton variant="cards" count={2} label="Loading contributor commitment controls" />}>
                 <CommitmentControlCentre />
@@ -6513,7 +6515,7 @@ function App() {
             </Suspense>}
             {adminWorkspace === 'tools' && <div className="admin-owner-summary"><div><span className="mini-label">ACCESS</span><strong>Administrator only</strong><small>Backend owner allowlist + authenticated admin identity</small></div><button type="button" className="admin-owner-test" onClick={() => document.getElementById("demo-simulation-controls")?.scrollIntoView({ behavior: "smooth", block: "start" })}><span className="mini-label">LIVE PREVIEW</span><strong>Live role view</strong><small>Real Nightjar content · read-only · open controls ↓</small></button><div><span className="mini-label">OPERATIONS</span><strong>People · Content · Commercial · Safety</strong><small>Central control surface for the Nightjar app</small></div></div>}
             {adminWorkspace === 'tools' && <div className="admin-preview-control demo-control" id="demo-simulation-controls"><div><span className="mini-label">LIVE APP VIEW · NO DEMO DATA</span><strong>See Nightjar with the actual public content.</strong><p>See the real Listener catalogue and Creator marketplace. Other roles show public discovery only. Preview cannot change users, scripts, payments or permissions; private workspaces require an approved tester account.</p><div className="demo-state-line"><span className="status-pill">Real Firebase content</span><span className="status-pill muted">Read-only</span></div></div><div className="admin-preview-buttons"><button onClick={() => selectPreviewRole('listener')}>View live Listener</button><button onClick={() => selectPreviewRole('creator')}>View live VA Creator</button><button onClick={() => selectPreviewRole('writer')}>Writer public discovery</button><button onClick={() => selectPreviewRole('editor')}>Editor public discovery</button><button onClick={() => selectPreviewRole('artist')}>Artist public discovery</button><button onClick={() => openAdminPanel('live-preview')}>Audit script visibility</button></div></div>}
-            {adminWorkspace !== 'overview' && adminWorkspace !== 'launch' && adminWorkspace !== 'didit' && adminWorkspace !== 'assistance' && <div className="admin-grid nj-admin-focused-grid">
+            {adminWorkspace !== 'overview' && adminWorkspace !== 'launch' && adminWorkspace !== 'didit' && adminWorkspace !== 'assistance' && adminWorkspace !== 'intelligence' && <div className="admin-grid nj-admin-focused-grid">
               {adminWorkspace === 'people' && <>
               <button className="admin-panel admin-tile" onClick={() => openAdminPeople('listener')}><span className="admin-icon"><Headphones size={19} /></span><span className="mini-label">PEOPLE · LISTENERS</span><h2>{adminOverviewLoading ? '…' : adminOverview?.people?.counts?.listener ?? 0}</h2><p>Listener accounts with access to the catalogue and listening surfaces.</p><strong>Open listener profiles <ArrowRight size={13} /></strong></button>
               <button className="admin-panel admin-tile" onClick={() => openAdminPeople('creator')}><span className="admin-icon"><Mic2 size={19} /></span><span className="mini-label">PEOPLE · CREATORS</span><h2>{adminOverviewLoading ? '…' : adminOverview?.people?.counts?.creator ?? 0}</h2><p>Creator accounts and their current onboarding status.</p><strong>Open creator profiles <ArrowRight size={13} /></strong></button>

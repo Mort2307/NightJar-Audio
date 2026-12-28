@@ -14,7 +14,8 @@ export function auditBackendRelease({changedFiles, commitMessage, workflowSource
     /^functions\/package(?:-lock)?\.json$/.test(path));
   if (!backendChanges.length) return {passed:true, backendChanges, matchingTags:[]};
   const matchingTags = recognisedBackendTags(workflowSource).filter(tag => commitMessage.includes(tag));
-  return {passed:matchingTags.length > 0, backendChanges, matchingTags};
+  const intelligenceChanged=backendChanges.some(path=>path.startsWith('functions/src/intelligence/'));
+  return {passed:matchingTags.length > 0&&(!intelligenceChanged||matchingTags.includes('[nightjar-intelligence-release]')), backendChanges, matchingTags};
 }
 function git(...args) {
   return execFileSync('git', args, {encoding:'utf8',stdio:['ignore','pipe','pipe']}).trim();

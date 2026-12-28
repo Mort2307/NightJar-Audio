@@ -255,6 +255,21 @@ for(const item of closedBetaDiditPauseFollowup.files){
   overrides.set(item.path,item);
 }
 
+// PR #380 introduces the Intelligence route. Pin the candidate to the exact
+// previous App blob and exact new App blob. This local source-integrity check
+// is not approval; the protected backend and Hosting deployment workflows
+// separately verify the actual independent final-head GitHub review.
+const intelligenceFollowup=JSON.parse(string('docs/NIGHTJAR_INTELLIGENCE_FOLLOWUP.json'));
+assert.equal(intelligenceFollowup.pr,380,'Intelligence requires its own independent source review');
+assert.deepEqual(intelligenceFollowup.files.map(item=>item.path),['src/App.tsx'],'Intelligence provenance override covers only the App route surface');
+for(const item of intelligenceFollowup.files){
+  assert.match(item.sha,/^[0-9a-f]{40}$/);
+  const previous=overrides.get(item.path);
+  assert.ok(previous,'Intelligence must anchor to the previous approved App baseline');
+  assert.equal(item.baselineSha,previous.sha,'preserve the prior approved App SHA');
+  overrides.set(item.path,item);
+}
+
 const listed=new Set();
 let originals=0;
 for(const pr of manifest.includes){
