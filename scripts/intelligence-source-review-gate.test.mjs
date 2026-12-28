@@ -19,3 +19,13 @@ test('Intelligence backend changes require the exact scoped release tag',()=>{
  assert.equal(auditBackendRelease({changedFiles,commitMessage:'[nightjar-collaboration-release]',workflowSource}).passed,false);
  assert.equal(auditBackendRelease({changedFiles,commitMessage:'[nightjar-intelligence-release]',workflowSource}).passed,true);
 });
+
+test('protected Hosting dispatch carries the creator authorization into the backend gate',()=>{
+ const backend=readFileSync('.github/workflows/firebase-backend-deploy.yml','utf8');
+ const hosting=readFileSync('.github/workflows/firebase-hosting-merge.yml','utf8');
+ assert.match(backend,/owner_authorization_run_id/);
+ assert.match(backend,/\.actor\.login == "Mort2307"/);
+ assert.match(backend,/github-actions\[bot\]/);
+ assert.match(hosting,/inputs\[owner_authorization_run_id\]=\$\{GITHUB_RUN_ID\}/);
+ assert.match(hosting,/inputs\[confirmation\]=INTELLIGENCE-OWNER-APPROVE/);
+});
