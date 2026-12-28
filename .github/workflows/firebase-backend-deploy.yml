@@ -58,10 +58,11 @@ jobs:
       SELECTED_FUNCTIONS: ${{ inputs.function_names }}
       RELEASE_CONFIRMATION: ${{ inputs.confirmation }}
       GITHUB_ACTOR: ${{ github.actor }}
+      INTELLIGENCE_RELEASE_SCOPE: ${{ inputs.scope == 'firestore:indexes' || (inputs.scope == 'functions:selected' && (contains(inputs.function_names, 'nightjarIntelligence') || contains(inputs.function_names, 'scheduledNightjarIntelligenceReports'))) }}
       FIREBASE_CLI_EXPERIMENTS: ''
     steps:
       - name: Require explicit sole-owner confirmation for Intelligence writes
-        if: ${{ inputs.scope == 'firestore:indexes' || inputs.scope == 'functions' || inputs.scope == 'all-backend' || (inputs.scope == 'functions:selected' && (contains(inputs.function_names, 'nightjarIntelligence') || contains(inputs.function_names, 'scheduledNightjarIntelligenceReports'))) }}
+        if: ${{ inputs.scope == 'firestore:indexes' || (inputs.scope == 'functions:selected' && (contains(inputs.function_names, 'nightjarIntelligence') || contains(inputs.function_names, 'scheduledNightjarIntelligenceReports'))) }}
         shell: bash
         run: |
           set -euo pipefail
@@ -78,6 +79,10 @@ jobs:
           set -euo pipefail
           if [[ "$REQUESTED_SCOPE" == "auth-check" || "$REQUESTED_SCOPE" == "plan" ]]; then
             echo "Read-only mode; no Firebase resources will be deployed."
+          elif [[ "$INTELLIGENCE_RELEASE_SCOPE" == "true" ]]; then
+            [[ "$RELEASE_CONFIRMATION" == "INTELLIGENCE-OWNER-APPROVE" ]] || {
+              echo "::error::Intelligence writes require INTELLIGENCE-OWNER-APPROVE confirmation."; exit 1;
+            }
           elif [[ "$REQUESTED_SCOPE" == "audio-eq-cors" ]]; then
             [[ "$RELEASE_CONFIRMATION" == "ENABLE-NIGHTJAR-AUDIO-EQ" ]] || {
               echo "::error::Audio EQ CORS requires ENABLE-NIGHTJAR-AUDIO-EQ confirmation."; exit 1;
