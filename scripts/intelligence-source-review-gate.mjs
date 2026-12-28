@@ -30,13 +30,12 @@ if(process.argv[1]===fileURLToPath(import.meta.url)){
  const item=manifest.files[0];
  const approved=api('repos/'+repo+'/contents/'+item.path+'?ref='+pr.head.sha);
  if(approved.sha!==item.sha||gitBlob(item.path)!==item.sha)throw Error('Intelligence deployment blocked: approved App blob and checked-out candidate do not match.');
- // On the initial merge, compare every changed file to the PR's exact merged
- // blobs, protecting files not covered by the historic release-candidate manifest.
- if(process.env.GITHUB_SHA===pr.merge_commit_sha){
-  for(const file of list('repos/'+repo+'/pulls/380/files')){
-   if(file.status==='removed'){if(existsSync(file.filename))throw Error('Removed PR source still exists: '+file.filename);}
-   else if(!existsSync(file.filename)||gitBlob(file.filename)!==file.sha)throw Error('PR source does not match the initial merge: '+file.filename);
-  }
+ // Compare every changed path to the exact merged PR tree on every release,
+ // even when main has advanced since the merge. Never authorize drifted PR contents.
+ for(const file of list('repos/'+repo+'/pulls/380/files')){
+  const mergedBlob=execFileSync('git',['rev-parse',pr.merge_commit_sha+':'+file.filename],{encoding:'utf8'}).trim();
+  if(file.status==='removed')throw Error('Unexpected removed file in PR file listing: '+file.filename);
+  if(mergedBlob!==file.sha)throw Error('Merged PR tree does not match the GitHub PR blob: '+file.filename);
  }
  console.log('Sole-owner dispatch authorization and exact Intelligence source verified.');
 }
