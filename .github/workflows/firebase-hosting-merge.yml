@@ -11,7 +11,7 @@ on:
 
 permissions:
   contents: read
-  pull-requests: read # Independently reviewed Intelligence provenance.
+  pull-requests: read # Verify sole-owner merged PR provenance and exact source blobs.
   actions: write # Dispatch the existing protected backend workflow for this one tagged release only.
 
 concurrency:
@@ -2118,7 +2118,7 @@ jobs:
       # A distinct human review of the final PR head is verified before the
       # selected, non-deleting Intelligence deployment. On manual recovery,
       # repeat that gate and the scoped backend deploy before Hosting.
-      - name: Deploy independently reviewed Intelligence backend before Hosting
+      - name: Deploy sole-owner-authorized Intelligence backend before Hosting
         if: ${{ contains(github.event.head_commit.message, '[nightjar-intelligence-release]') || (github.event_name == 'workflow_dispatch' && hashFiles('docs/NIGHTJAR_INTELLIGENCE_FOLLOWUP.json') != '') }}
         shell: bash
         env:
@@ -2129,7 +2129,7 @@ jobs:
           dispatch_and_verify() {
             local scope="$1" functions="${2:-}" start_time run_id
             start_time="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
-            local args=(-f ref=main -f "inputs[scope]=$scope" -f 'inputs[confirmation]=DEPLOY-NIGHTJAR')
+            local args=(-f ref=main -f "inputs[scope]=$scope" -f 'inputs[confirmation]=INTELLIGENCE-OWNER-APPROVE' -f "inputs[owner_authorization_run_id]=${GITHUB_RUN_ID}")
             if [[ -n "$functions" ]]; then args+=(-f "inputs[function_names]=$functions"); fi
             gh api -X POST "repos/${GITHUB_REPOSITORY}/actions/workflows/firebase-backend-deploy.yml/dispatches" "${args[@]}"
             run_id=""
