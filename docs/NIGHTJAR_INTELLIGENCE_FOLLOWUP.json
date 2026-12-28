@@ -1,6 +1,6 @@
 {
   "pr": 380,
-  "reviewRequirement": "A final-head GitHub approval from a human repository owner, member or collaborator other than the PR author is required before deployment.",
+  "reviewRequirement": "A production workflow dispatch by the sole creator GitHub account Mort2307, with explicit INTELLIGENCE-OWNER-APPROVE confirmation for Intelligence index/function scopes, is required before deployment. No second human reviewer is required.",
   "files": [
     {
       "path": "src/App.tsx",
