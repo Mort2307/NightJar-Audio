@@ -62,7 +62,6 @@ jobs:
       REQUESTED_SCOPE: ${{ inputs.scope }}
       SELECTED_FUNCTIONS: ${{ inputs.function_names }}
       RELEASE_CONFIRMATION: ${{ inputs.confirmation }}
-      GITHUB_ACTOR: ${{ github.actor }}
       INTELLIGENCE_RELEASE_SCOPE: ${{ inputs.scope == 'firestore:indexes' || (inputs.scope == 'functions:selected' && (contains(inputs.function_names, 'nightjarIntelligence') || contains(inputs.function_names, 'scheduledNightjarIntelligenceReports'))) }}
       OWNER_AUTHORIZATION_RUN_ID: ${{ inputs.owner_authorization_run_id }}
       FIREBASE_CLI_EXPERIMENTS: ''
