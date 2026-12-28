@@ -63,7 +63,7 @@ Do not change the legacy admin entry gate, Didit verification pause, beta eligib
 
 1. Run `npm run validate`, `npm --prefix functions run check`, `npm --prefix functions run test:systems`, the Intelligence report/index contracts and the existing security/audit guards.
 2. Run the isolated Auth/Firestore emulator acceptance included in PR preflight (`scripts/intelligence-emulator.mjs`) against synthetic fixtures for MFA denial, department access, dashboard source queries, single-owner grants and approvals, work-item transitions, emergency restore, scheduled report generation, archive retrieval, export separation and audit records. The existing credit emulator tests run in the same throwaway `demo-nightjar-credit-ci` project. Never seed synthetic records into the live project.
-3. Obtain final independent approval of PR #380 against its exact head commit. The production review gate also checks the pinned `src/App.tsx` blob and exact reviewed PR file contents.
+3. Merge the completed PR #380 after its automated checks pass. The sole creator then authorizes production by dispatching the workflow from GitHub account `Mort2307` and entering `INTELLIGENCE-OWNER-APPROVE` for the Intelligence index/function scopes. The deployment gate verifies that PR #380 was authored by the same creator, is merged to `main`, and that the pinned `src/App.tsx` blob and every changed PR file match the exact merged source. No second human reviewer is required.
 4. In the existing production release workflow, deploy additive Firestore indexes first. The backend workflow polls both required composite indexes—the report archive and owner review register—and blocks the dependent Functions deployment until both states are `READY` (up to ten minutes). Do not bypass this wait.
 5. Only after the index is ready, deploy `nightjarIntelligence` and `scheduledNightjarIntelligenceReports`, then Hosting. Do not deploy all Functions, rules, storage policies or unrelated resources for this feature.
 6. Verify Hosting's `version.json` equals the intended source commit. Verify callable region, owner MFA, archive ordering, report exports, audit records, scheduler idempotency, disabled departments and rollback behaviour.
@@ -88,7 +88,7 @@ Do not call the build complete until all applicable items below have evidence:
 - [ ] Historical coverage, privacy and financial semantics approved.
 - [ ] Configured owner enrolled and signed in with TOTP; former second-owner denial and access-denial tests pass.
 - [ ] Emulator security and workflow acceptance passes with synthetic data.
-- [ ] Independent final-head review recorded.
+- [ ] Sole creator's explicit production workflow dispatch recorded against the exact merged source.
 - [ ] Additive indexes and the two Intelligence Functions deployed successfully.
 - [ ] Existing Hosting build deployed and source commit verified.
 - [ ] Archive ordering, scheduled reports, exports, audit and recovery checks pass.
