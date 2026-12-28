@@ -36,10 +36,15 @@ on:
         description: Intelligence requires INTELLIGENCE-OWNER-APPROVE; other scopes use DEPLOY-NIGHTJAR or scoped confirmation
         required: false
         type: string
+      owner_authorization_run_id:
+        description: Internal parent Hosting run ID used to verify the creator-originated release dispatch
+        required: false
+        type: string
 
 permissions:
   contents: read
   pull-requests: read # Verify merged PR provenance and exact source blobs.
+  actions: read # Verify creator-originated parent Hosting workflow dispatch.
   id-token: write
 
 concurrency:
@@ -59,6 +64,7 @@ jobs:
       RELEASE_CONFIRMATION: ${{ inputs.confirmation }}
       GITHUB_ACTOR: ${{ github.actor }}
       INTELLIGENCE_RELEASE_SCOPE: ${{ inputs.scope == 'firestore:indexes' || (inputs.scope == 'functions:selected' && (contains(inputs.function_names, 'nightjarIntelligence') || contains(inputs.function_names, 'scheduledNightjarIntelligenceReports'))) }}
+      OWNER_AUTHORIZATION_RUN_ID: ${{ inputs.owner_authorization_run_id }}
       FIREBASE_CLI_EXPERIMENTS: ''
     steps:
       - name: Require explicit sole-owner confirmation for Intelligence writes
@@ -66,9 +72,21 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          [[ "$GITHUB_ACTOR" == "Mort2307" ]] || {
-            echo "::error::Only the NightJar creator may authorize Intelligence deployment."; exit 1;
-          }
+          if [[ "$GITHUB_ACTOR" != "Mort2307" ]]; then
+            [[ "$GITHUB_ACTOR" == "github-actions[bot]" && "$OWNER_AUTHORIZATION_RUN_ID" =~ ^[0-9]+$ ]] || {
+              echo "::error::Only the creator or a verified creator-originated Hosting release may authorize Intelligence deployment."; exit 1;
+            }
+            parent_run="$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${OWNER_AUTHORIZATION_RUN_ID}")"
+            jq -e --arg sha "$GITHUB_SHA" '
+              .path == ".github/workflows/firebase-hosting-merge.yml" and
+              .actor.login == "Mort2307" and
+              .head_sha == $sha and
+              (.event == "push" or .event == "workflow_dispatch") and
+              .status == "in_progress"
+            ' <<< "$parent_run" >/dev/null || {
+              echo "::error::Parent Hosting run is not an active creator-authorized release for this exact commit."; exit 1;
+            }
+          fi
           [[ "$RELEASE_CONFIRMATION" == "INTELLIGENCE-OWNER-APPROVE" ]] || {
             echo "::error::Intelligence writes require the sole owner's explicit INTELLIGENCE-OWNER-APPROVE confirmation."; exit 1;
           }
