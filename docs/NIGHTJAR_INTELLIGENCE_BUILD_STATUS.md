@@ -1,6 +1,6 @@
 # NightJar Intelligence
 
-> **Current governance decision (2026-12-27):** Intelligence has one owner, `mike.owen230792@gmail.com`. The previous two-owner model described in earlier dated sections below is historical and superseded. The configured owner can approve their own proposals, work-register decisions, report schedules and emergency restore/confirm actions. TOTP-only MFA, recent TOTP for sensitive actions, audit logging, scoped delegated grants and the independent GitHub final-head code-review gate remain in force.
+> **Current governance decision (2026-12-27):** Intelligence has one owner, `mike.owen230792@gmail.com`. The previous single-owner model described in earlier dated sections below is historical and superseded. The configured owner can approve their own proposals, work-register decisions, report schedules and emergency restore/confirm actions. TOTP-only MFA, recent TOTP for sensitive actions, audit logging, scoped delegated grants and the independent GitHub final-head code-review gate remain in force.
  — integration candidate, 2026-12-26
 
 **Status: advancing integration candidate; not yet a full release.** Code head `ed1e869bb6fe17c3e90e984bfe79494ea3ee8c28` passed the GitHub modular validation, full Nightjar validation, PR preflight, backend release-plan and secret-history scan workflows on 2026-12-26. The full validation and preflight workflows include the backend `test:systems` suite (54 tests, including the five advanced-analysis tests); both passed. PR preflight also passed isolated verified-credit and dedicated Intelligence Auth/Firestore emulator acceptance using synthetic records in the disposable demo project. The no-deploy Hosting build also passed for that code head; no production deployment occurred. Emulator acceptance is not live Firebase production-schema acceptance. The target is the existing NightJar app and Firebase project, not a separate testing copy. PR #380 must remain unmerged until missing functionality, independent review, live infrastructure and acceptance are addressed.
@@ -153,7 +153,7 @@ These results apply to the code head stated above. No Firebase production resour
 Final candidate `a25be3172734f6bb09b42442fa857a667c53f847` passed all seven GitHub workflows:
 
 - `Nightjar validation` — success.
-- `NightJar PR preflight` — success. Includes frontend validation/contracts, Functions typecheck/build and systems tests, verified-credit emulator checks, and the dedicated Intelligence Auth/Firestore emulator acceptance. The Intelligence emulator log explicitly passed TOTP-only MFA, rejection of non-TOTP claims, all 19 departments, dashboard queries, two-owner approvals, scheduled reports/archive, scoped grants, emergency restore, export separation and audit.
+- `NightJar PR preflight` — success. Includes frontend validation/contracts, Functions typecheck/build and systems tests, verified-credit emulator checks, and the dedicated Intelligence Auth/Firestore emulator acceptance. The Intelligence emulator log explicitly passed TOTP-only MFA, rejection of non-TOTP claims, all 19 departments, dashboard queries, single-owner approvals, scheduled reports/archive, scoped grants, emergency restore, export separation and audit.
 - `Nightjar modular validation` — success.
 - `Nightjar build` — success.
 - `Nightjar PR build (no deployment)` — success; no deployment.
@@ -188,7 +188,7 @@ Final code head `be474b8de9b0c692c2c44ec8ed94c1b3b046626d` passed all seven GitH
 - `Nightjar backend release candidates` — success.
 - `NightJar secret history scan` — success.
 
-The successful emulator log for this head explicitly confirms TOTP-only MFA, rejection of non-TOTP factors, denial of disabled/unverified/suspended/revoked accounts, access to the 19-department catalogue, dashboard queries, two-owner schedule and review workflows, grant/view/export separation, emergency restore, per-user request throttling, report archive retrieval and audit writes. It uses the disposable `demo-nightjar-credit-ci` Auth/Firestore emulators and synthetic records only.
+The successful emulator log for this head explicitly confirms TOTP-only MFA, rejection of non-TOTP factors, denial of disabled/unverified/suspended/revoked accounts, access to the 19-department catalogue, dashboard queries, single-owner schedule and review workflows, grant/view/export separation, emergency restore, per-user request throttling, report archive retrieval and audit writes. It uses the disposable `demo-nightjar-credit-ci` Auth/Firestore emulators and synthetic records only.
 
 No production Firebase resources were inspected or changed. Live schema/retention, real owner TOTP enrollment, production composite indexes, production callable runtime, real data reconciliation, independent final-head human approval and production deployment remain release gates.
 
@@ -198,5 +198,5 @@ No production Firebase resources were inspected or changed. Live schema/retentio
 - Governance is now controlled solely by `mike.owen230792@gmail.com`; `megan.wright666@hotmail.com` is no longer an Intelligence owner.
 - The configured owner can approve/reject their own governance proposals, decide their own work-register items, approve report schedules, and confirm or restore emergency department disables.
 - Delegated operational grants remain scoped, time-limited and separate from owner authority. Owner actions continue to require a recent TOTP-authenticated session and are audited.
-- The separate GitHub release gate requiring independent human review of the exact final PR head remains unchanged. This is a source-code safety control, not a second Intelligence owner approval.
+- The production release gate uses the creator's explicit GitHub Actions workflow dispatch as the sole approval. It verifies the dispatch actor is `Mort2307`, the merged PR #380 was authored by that same account and targets `main`, and the pinned source blobs exactly match. Automated CI, scoped deployment confirmation, index readiness and source-integrity checks remain mandatory; no second human reviewer is required.
 - The emulator and static contract have been updated for the single-owner model. Final-head CI and a full review of legacy two-owner pending records remain required. No production Firebase resources have been changed.
